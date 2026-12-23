@@ -21,7 +21,7 @@ on:
       platform:
         description: Source platform
         required: true
-        default: "both"
+        default: "district"
         type: choice
         options:
           - both
