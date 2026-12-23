@@ -6,7 +6,7 @@ on:
       movie:
         description: Movie title
         required: true
-        default: "Dune: Part Three"
+        default: "Avengers: Doomsday"
         type: string
       city:
         description: City
@@ -21,16 +21,16 @@ on:
       platform:
         description: Source platform
         required: true
-        default: "district"
+        default: "bms"
         type: choice
         options:
+          - bms
           - both
           - district
-          - bms
       limit:
         description: Maximum shows to inspect in this test
         required: true
-        default: "10"
+        default: "3"
         type: string
 
 permissions:
@@ -43,10 +43,47 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout tracker
         uses: actions/checkout@v4
+
+      - name: Set up Go for WARP
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+
+      - name: Install pinned WARP tools
+        run: |
+          go install github.com/ViRb3/wgcf/v2@v2.3.1
+          go install github.com/windtf/wireproxy/cmd/wireproxy@v1.1.3
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Start temporary Cloudflare WARP SOCKS5 route
+        run: |
+          mkdir -p warp-test
+          cd warp-test
+          wgcf register --accept-tos
+          wgcf generate
+          test -s wgcf-profile.conf
+          cat > wireproxy.conf <<EOF
+          WGConfig = $PWD/wgcf-profile.conf
+          [Socks5]
+          BindAddress = 127.0.0.1:1056
+          EOF
+          wireproxy -c wireproxy.conf > wireproxy.log 2>&1 &
+          echo $! > wireproxy.pid
+          for i in $(seq 1 30); do
+            if curl --silent --fail --socks5-hostname 127.0.0.1:1056 https://www.cloudflare.com/cdn-cgi/trace -o trace.txt; then
+              echo "WARP tunnel is routing traffic."
+              grep -E '^(ip|warp|gateway)=' trace.txt || true
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "WARP tunnel did not become ready."
+          cat wireproxy.log
+          exit 1
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -59,7 +96,7 @@ jobs:
           python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git"
           seatfinder --version
 
-      - name: Collect live showtimes and full seat maps
+      - name: Collect live showtimes and full seat maps through WARP
         id: collect
         env:
           MOVIE: ${{ inputs.movie }}
@@ -67,8 +104,11 @@ jobs:
           SHOW_DATE: ${{ inputs.date }}
           PLATFORM: ${{ inputs.platform }}
           SHOW_LIMIT: ${{ inputs.limit }}
+          SEATFINDER_PROXY: socks5h://127.0.0.1:1056
         run: |
           mkdir -p output
+          echo "Collector route: Cloudflare WARP SOCKS5"
+          echo "Proxy: $SEATFINDER_PROXY"
           set +e
           seatfinder seats \
             --city "$CITY" \
@@ -102,9 +142,27 @@ jobs:
           print(f"Shows with seat-map requests: {len(shows)}")
           print(f"Warnings: {len(warnings)}")
           print(f"Collector reported ok: {data.get('ok')}")
+          for show in shows:
+              seat_map = show.get("seat_map") or {}
+              summary = seat_map.get("summary") or {}
+              print(
+                  "SHOW:",
+                  show.get("platform"),
+                  show.get("show_id"),
+                  "total=", summary.get("total"),
+                  "available=", summary.get("available"),
+                  "booked=", summary.get("booked"),
+              )
           for warning in warnings:
               print("WARNING:", warning)
           PY
+
+      - name: Stop WARP proxy
+        if: always()
+        run: |
+          if [ -f warp-test/wireproxy.pid ]; then
+            kill "$(cat warp-test/wireproxy.pid)" || true
+          fi
 
       - name: Upload raw live snapshot
         if: always()
