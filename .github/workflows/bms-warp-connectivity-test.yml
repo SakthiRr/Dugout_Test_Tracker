@@ -71,7 +71,7 @@ jobs:
 
           url = os.environ["MOVIE_URL"]
           path = [part for part in urlparse(url).path.split("/") if part]
-          code = next((part for part in path if re.fullmatch(r"ET\\d{8}", part)), None)
+          code = next((part for part in path if re.fullmatch(r"ET\d{8}", part)), None)
           if not code:
               raise SystemExit("Input URL must contain a BMS event code such as ET00526387.")
 
@@ -79,7 +79,7 @@ jobs:
               ("direct", None),
               ("warp", "socks5h://127.0.0.1:1056"),
           ]:
-              print(f"\\n--- {name.upper()} ROUTE ---")
+              print(f"\n--- {name.upper()} ROUTE ---")
               try:
                   page = requests.get(
                       url, impersonate="chrome", proxy=proxy, timeout=25,
