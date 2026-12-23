@@ -39,7 +39,11 @@ jobs:
           wgcf register --accept-tos
           wgcf generate
           test -s wgcf-profile.conf
-          sed "s#/run/secrets/warp_profile#$PWD/wgcf-profile.conf#" ../.github/warp-test/wireproxy.conf > wireproxy.conf
+          cat > wireproxy.conf <<EOF
+          WGConfig = $PWD/wgcf-profile.conf
+          [Socks5]
+          BindAddress = 127.0.0.1:1056
+          EOF
           wireproxy -c wireproxy.conf > wireproxy.log 2>&1 &
           echo $! > wireproxy.pid
           for i in $(seq 1 30); do
@@ -61,32 +65,62 @@ jobs:
           python -m pip install --disable-pip-version-check "curl_cffi==0.13.0"
           python - <<'PY'
           import os
+          import re
+          from urllib.parse import urlparse
           from curl_cffi import requests
 
           url = os.environ["MOVIE_URL"]
-          routes = [
+          path = [part for part in urlparse(url).path.split("/") if part]
+          code = next((part for part in path if re.fullmatch(r"ET\\d{8}", part)), None)
+          if not code:
+              raise SystemExit("Input URL must contain a BMS event code such as ET00526387.")
+
+          for name, proxy in [
               ("direct", None),
               ("warp", "socks5h://127.0.0.1:1056"),
-          ]
-          for name, proxy in routes:
+          ]:
+              print(f"\\n--- {name.upper()} ROUTE ---")
               try:
-                  response = requests.get(
-                      url,
-                      impersonate="chrome",
-                      proxy=proxy,
-                      timeout=25,
+                  page = requests.get(
+                      url, impersonate="chrome", proxy=proxy, timeout=25,
                       headers={"Accept-Language": "en-IN,en-GB;q=0.9,en;q=0.8"},
                   )
-                  print(f"{name}: HTTP {response.status_code}")
-                  print(f"{name}: content-type={response.headers.get('content-type', 'unknown')}")
-                  print(f"{name}: cf-mitigated={response.headers.get('cf-mitigated', 'none')}")
-                  print(f"{name}: response-bytes={len(response.content)}")
-                  if response.status_code == 200 and len(response.content) > 1000:
-                      print(f"{name}: page-response=received")
-                  else:
-                      print(f"{name}: page-response=not-confirmed")
+                  print(f"movie_page_http={page.status_code}")
+                  print(f"movie_page_bytes={len(page.content)}")
+                  print(f"cloudflare_mitigated={page.headers.get('cf-mitigated', 'none')}")
+                  region_match = re.search(r"-rgn-([A-Z0-9]+)-", page.text)
+                  if page.status_code != 200 or not region_match:
+                      print("showtimes_api_test=skipped (movie page/region unavailable)")
+                      continue
+
+                  region = region_match.group(1)
+                  api = requests.get(
+                      "https://in.bookmyshow.com/api/movies-data/v4/showtimes-by-event/primary-dynamic",
+                      params={
+                          "eventCode": code, "dateCode": "", "isDesktop": "true",
+                          "regionCode": region, "xLocationShared": "false",
+                          "memberId": "", "lsId": "", "subCode": "",
+                      },
+                      impersonate="chrome", proxy=proxy, timeout=25,
+                      headers={
+                          "Accept-Language": "en-IN,en-GB;q=0.9,en;q=0.8",
+                          "x-app-code": "WEB", "x-region-code": region,
+                          "Referer": url,
+                      },
+                  )
+                  print(f"showtimes_api_http={api.status_code}")
+                  print(f"showtimes_api_bytes={len(api.content)}")
+                  print(f"showtimes_api_json={api.headers.get('content-type', 'unknown')}")
+                  if api.status_code == 200:
+                      try:
+                          payload = api.json()
+                          data = payload.get("data") or {}
+                          print(f"showtimes_widgets={len(data.get('showtimeWidgets') or [])}")
+                          print(f"showtimes_response_has_data={bool(data)}")
+                      except Exception:
+                          print("showtimes_response_json=invalid")
               except Exception as exc:
-                  print(f"{name}: request-error={type(exc).__name__}: {exc}")
+                  print(f"route_error={type(exc).__name__}: {exc}")
           PY
 
       - name: Stop WARP proxy
