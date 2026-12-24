@@ -124,6 +124,8 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
         self.assertNotEqual(build_seat_key(left), build_seat_key(right))
         other_area = dict(base, area_code="2", area_name="Premium")
         self.assertNotEqual(build_seat_key(left), build_seat_key(other_area))
+        other_provider_area = dict(base, provider_area_id="B")
+        self.assertNotEqual(build_seat_key(left), build_seat_key(other_provider_area))
 
     def test_category_mapping_requires_unique_exact_evidence(self):
         categories = [
@@ -222,6 +224,8 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
             cols = {r[1] for r in con.execute("PRAGMA table_info(show_category_prices)")}
             self.assertIn("source_ids", cols)
             self.assertIn("source_data", cols)
+            seat_cols = {r[1] for r in con.execute("PRAGMA table_info(seat_snapshots)")}
+            self.assertIn("provider_area_id", seat_cols)
             con.close()
 
 if __name__ == "__main__":
