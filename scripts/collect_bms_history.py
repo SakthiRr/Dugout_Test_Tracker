@@ -118,7 +118,7 @@ def main():
     for show_date in dates:
         result = {"date":show_date,"showtimes_discovered":None,
                   "seat_maps_returned":0,"maps_with_summary":0,
-                  "missing_seat_maps":[],"warnings":[],"error":None}
+                  "missing_seat_maps":[],"warnings":[],"warning_count":0,"error":None}
         try:
             show_payload = call_seatfinder("shows", args, show_date)
             (discovery_dir / (safe_name(show_date) + ".json")).write_text(
@@ -141,6 +141,7 @@ def main():
             result["unmatched_seat_maps"] = sorted(returned_ids - discovered_ids) if discovered_ids else []
             warnings = payload.get("warnings") or data.get("warnings") or []
             result["warnings"] = warnings
+            result["warning_count"] = len(warnings)
             totals["shows_returned"] += len(shows)
             totals["warnings"] += len(warnings)
 
@@ -216,6 +217,8 @@ def main():
 
             if result["missing_seat_maps"]:
                 result["error"] = "Some discovered showtimes did not return seat maps."
+            if warnings and not result["error"]:
+                result["error"] = "SeatFinder returned warnings; inspect provider coverage."
             totals["dates_succeeded"] += 1
         except Exception as exc:
             result["error"] = str(exc)
@@ -251,7 +254,7 @@ def main():
                     "showtimes_discovered":totals["showtimes_discovered"],
                     "seat_maps_returned":totals["shows_returned"],
                     "discovered_shows_without_seat_maps":missing_total,
-                    "coverage_complete":totals["dates_failed"] == 0 and missing_total == 0},
+                    "coverage_complete":totals["dates_failed"] == 0 and missing_total == 0 and totals["warnings"] == 0},
         **totals,
         "occupancy_pct":round(100*totals["booked"]/(totals["booked"]+totals["available"]),2)
             if totals["booked"]+totals["available"] else None,
@@ -263,7 +266,7 @@ def main():
         json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("HISTORY SUMMARY:",json.dumps(summary,ensure_ascii=False),flush=True)
 
-    if failures or missing_total:
+    if failures or missing_total or totals["warnings"]:
         raise RuntimeError(
             f"Collection incomplete: {len(failures)} date failures; "
             f"{missing_total} discovered showtimes missing seat maps. "
