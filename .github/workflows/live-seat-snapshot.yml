@@ -149,7 +149,7 @@ jobs:
           fi
 
       - name: Mark collection failure
-        if: steps.collect.outputs.collector_exit_code != '0'
+        if: always() && steps.collect.outputs.collector_exit_code != '0'
         run: |
           echo "Seatfinder exited with code ${{ steps.collect.outputs.collector_exit_code }}. Inspect the uploaded JSON artifact and job logs."
           exit 1
