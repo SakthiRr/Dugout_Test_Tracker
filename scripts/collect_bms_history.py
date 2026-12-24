@@ -173,10 +173,10 @@ def category_match_for_area(area_code, area_name, categories, platform="", show_
         # (e.g. DIAMOND 3D), while the encrypted seat layout names the tier
         # alone (DIAMOND). Allow only the observed trailing 3D token, and
         # only when this show itself is explicitly identified as 3D.
-        if platform == "bms" and re.search(r"\\b3d\\b", show_format or "", re.I):
+        if platform == "bms" and re.search(r"\b3d\b", show_format or "", re.I):
             format_matches=[
                 c for c in categories
-                if re.sub(r"\\s+3d\\s*$", "", normalize_category_name(c.get("label") or "")) == name
+                if re.sub(r"\s+3d\s*$", "", normalize_category_name(c.get("label") or "")) == name
                 and normalize_category_name(c.get("label") or "").endswith(" 3d")
             ]
             if len(format_matches)==1: return format_matches[0],"bms_3d_suffix_area_name"
