@@ -73,6 +73,14 @@ jobs:
             fi
           fi
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test database schema and legacy migration
+        run: PYTHONPATH=scripts python -m unittest discover -s tests -v
+
       - name: Set up Go for WARP
         uses: actions/setup-go@v5
         with:
@@ -85,6 +93,7 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Start temporary Cloudflare WARP SOCKS5 route
+        timeout-minutes: 5
         run: |
           mkdir -p warp-test
           cd warp-test
@@ -109,14 +118,6 @@ jobs:
           echo "WARP tunnel did not become ready."
           cat wireproxy.log
           exit 1
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Test database schema and legacy migration
-        run: PYTHONPATH=scripts python -m unittest discover -s tests -v
 
       - name: Install read-only seat collector
         run: |
