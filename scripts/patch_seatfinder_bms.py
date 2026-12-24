@@ -16,6 +16,51 @@ def module_source(name: str) -> tuple[Path, str]:
     return path, path.read_text(encoding="utf-8")
 
 
+def patch_models() -> None:
+    path, source = module_source("seatfinder.models")
+    old_seat = '''    area_code: str
+    area_name: str = ""
+    price: float | None = None'''
+    new_seat = '''    area_code: str
+    area_name: str = ""
+    provider_area_id: str = ""
+    price: float | None = None'''
+    if old_seat not in source:
+        raise SystemExit("SeatFinder Seat model changed; refusing unsafe patch")
+    source = source.replace(old_seat, new_seat, 1)
+    old_seat_dict = '''            "area_code": self.area_code,
+            "area_name": self.area_name,
+            "price": self.price,'''
+    new_seat_dict = '''            "area_code": self.area_code,
+            "area_name": self.area_name,
+            "provider_area_id": self.provider_area_id,
+            "price": self.price,'''
+    if old_seat_dict not in source:
+        raise SystemExit("SeatFinder Seat serialization changed; refusing unsafe patch")
+    source = source.replace(old_seat_dict, new_seat_dict, 1)
+    old_area = '''class SeatArea:
+    code: str
+    name: str
+    price: float | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "name": self.name, "price": self.price}'''
+    new_area = '''class SeatArea:
+    code: str
+    name: str
+    price: float | None = None
+    provider_area_id: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "name": self.name, "price": self.price,
+                "provider_area_id": self.provider_area_id}'''
+    if old_area not in source:
+        raise SystemExit("SeatFinder SeatArea model changed; refusing unsafe patch")
+    source = source.replace(old_area, new_area, 1)
+    path.write_text(source, encoding="utf-8")
+    print(f"Patched SeatFinder models to preserve provider area IDs in {path}")
+
+
 def patch_bms() -> None:
     path, source = module_source("seatfinder.providers.bms")
     start = source.find("def _categories_for_show(")
@@ -91,6 +136,17 @@ def patch_bms() -> None:
 '''
     source = source[:start] + replacement + source[end:]
 
+    old_area = 'areas[area_id] = SeatArea(code=area_code, name=name, price=None)'
+    new_area = 'areas[area_id] = SeatArea(code=area_code, name=name, price=None, provider_area_id=area_id)'
+    if old_area not in source:
+        raise SystemExit("SeatFinder BMS area construction changed; refusing unsafe patch")
+    source = source.replace(old_area, new_area, 1)
+    old_seat = '                        area_name=area.name if area else "",'
+    new_seat = '                        area_name=area.name if area else "",\n                        provider_area_id=area.provider_area_id if area else area_id,'
+    if old_seat not in source:
+        raise SystemExit("SeatFinder BMS seat construction changed; refusing unsafe patch")
+    source = source.replace(old_seat, new_seat, 1)
+
     old_area_counts = '''                area_counts=[
                     {
                         "code": "",
@@ -149,5 +205,6 @@ def patch_district() -> None:
     print(f"Patched District category source evidence in {path}")
 
 
+patch_models()
 patch_bms()
 patch_district()
