@@ -58,14 +58,33 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
             con.close()
 
 
+    def test_same_seat_label_in_different_areas_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            con = sqlite3.connect(Path(tmp) / "duplicate-labels.db")
+            migrate_schema(con)
+            con.execute("INSERT INTO collection_runs(run_id,captured_at) VALUES('r1','2026-12-24T00:00:00Z')")
+            con.execute("""INSERT INTO show_snapshots(run_id,show_id,show_date,platform)
+                VALUES('r1','show-1','2026-12-25','district')""")
+            for area, status, price in (("Executive","booked",170.0),("Premium2","available",190.0)):
+                key = chr(31).join(("5" if area == "Executive" else "2", area, "A", "15", "A15"))
+                con.execute("""INSERT INTO seat_snapshots
+                    (run_id,platform,show_id,seat_key,seat_label,row_label,seat_number,status,area_code,area_name,price)
+                    VALUES('r1','district','show-1',?,'A15','A','15',?,?,?,?)""",
+                    (key,status,"5" if area == "Executive" else "2",area,price))
+            rows = con.execute("""SELECT seat_label,area_name,status,price FROM seat_snapshots
+                WHERE run_id='r1' AND platform='district' AND show_id='show-1' ORDER BY area_name""").fetchall()
+            self.assertEqual(rows, [("A15","Executive","booked",170.0),("A15","Premium2","available",190.0)])
+            con.close()
+
+
     def test_schema_primary_keys_include_platform_for_all_tables(self):
         with tempfile.TemporaryDirectory() as tmp:
             con = sqlite3.connect(Path(tmp) / "keys.db")
             migrate_schema(con)
             expected = {
                 "show_snapshots": ["run_id", "platform", "show_id"],
-                "seat_snapshots": ["run_id", "platform", "show_id", "seat_label"],
-                "seat_movements": ["run_id", "platform", "show_id", "seat_label"],
+                "seat_snapshots": ["run_id", "platform", "show_id", "seat_key"],
+                "seat_movements": ["run_id", "platform", "show_id", "seat_key"],
             }
             for table, wanted in expected.items():
                 info = list(con.execute(f"PRAGMA table_info({table})"))
