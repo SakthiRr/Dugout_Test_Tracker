@@ -59,6 +59,31 @@ def patch_models() -> None:
 
 def patch_bms() -> None:
     path, source = module_source("seatfinder.providers.bms")
+    diagnostic_helpers = r'''
+import os as _dugout_os
+import json as _dugout_json
+from pathlib import Path as _DugoutPath
+
+def _dugout_diag_write(filename: str, record: dict[str, Any]) -> None:
+    root = _dugout_os.environ.get("DUGOUT_BMS_DIAGNOSTICS_DIR", "")
+    if not root:
+        return
+    directory = _DugoutPath(root)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / filename
+    try:
+        count = sum(1 for _ in target.open("r", encoding="utf-8")) if target.exists() else 0
+    except OSError:
+        count = 0
+    if count >= 100:
+        return
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(_dugout_json.dumps(record, ensure_ascii=False, default=str) + "\\n")
+'''
+    status_anchor = "STATUS_MAP = {\\n"
+    if status_anchor not in source:
+        raise SystemExit("BMS status-map anchor changed; refusing diagnostic patch")
+    source = source.replace(status_anchor, diagnostic_helpers + "\\n" + status_anchor, 1)
     start = source.find("def _categories_for_show(")
     end = source.find("\ndef _format_for_show(", start)
     if start < 0 or end < 0:
@@ -180,6 +205,33 @@ def patch_bms() -> None:
     if old_match not in source:
         raise SystemExit("SeatFinder BMS area matcher changed; refusing unsafe patch")
     source = source.replace(old_match, new_match, 1)
+
+    # Preserve the unmodified provider objects alongside the parsed output.
+    old_category_call = "        categories = _categories_for_show(raw_show)\n        prices = ["
+    new_category_call = """        categories = _categories_for_show(raw_show)
+        _dugout_diag_write("bms_categories.jsonl", {
+            "event_code": event_code, "date_code": date_code,
+            "venue_code": venue_code, "venue_name": venue_name,
+            "session_id": session_id, "raw_show": raw_show,
+            "parsed_categories": categories,
+        })
+        prices = ["""
+    if old_category_call not in source:
+        raise SystemExit("BMS raw show capture anchor changed; refusing diagnostic patch")
+    source = source.replace(old_category_call, new_category_call, 1)
+
+    old_layout_call = "        layout = decode_bms_seat_layout(encoded, self.config.bms_seat_key)\\n        return self._parse_layout(show, layout)"
+    new_layout_call = """        layout = decode_bms_seat_layout(encoded, self.config.bms_seat_key)
+        _dugout_diag_write("bms_seat_layouts.jsonl", {
+            "show_id": show.show_id, "venue_id": show.venue_id,
+            "venue_name": show.venue_name, "starts_at": show.starts_at,
+            "request_fields": fields, "response_payload": payload,
+            "decoded_layout": layout,
+        })
+        return self._parse_layout(show, layout)"""
+    if old_layout_call not in source:
+        raise SystemExit("BMS raw seat-layout capture anchor changed; refusing diagnostic patch")
+    source = source.replace(old_layout_call, new_layout_call, 1)
 
     path.write_text(source, encoding="utf-8")
     print(f"Patched BMS category evidence and strict matching in {path}")
