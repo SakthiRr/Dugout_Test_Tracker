@@ -18,13 +18,9 @@ def module_source(name: str) -> tuple[Path, str]:
 
 def patch_models() -> None:
     path, source = module_source("seatfinder.models")
-    old_seat = '''    area_code: str
-    area_name: str = ""
-    price: float | None = None'''
-    new_seat = '''    area_code: str
-    area_name: str = ""
-    provider_area_id: str = ""
-    price: float | None = None'''
+    old_seat = '''    is_best: bool = False'''
+    new_seat = '''    is_best: bool = False
+    provider_area_id: str = ""'''
     if old_seat not in source:
         raise SystemExit("SeatFinder Seat model changed; refusing unsafe patch")
     source = source.replace(old_seat, new_seat, 1)
