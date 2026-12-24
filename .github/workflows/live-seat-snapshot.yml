@@ -43,6 +43,24 @@ jobs:
       - name: Checkout tracker
         uses: actions/checkout@v4
 
+      - name: Restore persistent SQLite history from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          if gh release view tracker-db-latest >/dev/null 2>&1; then
+            echo "Found persistent tracker database release."
+            gh release download tracker-db-latest --pattern tracker.sqlite3.gz --dir /tmp
+            if [ -s /tmp/tracker.sqlite3.gz ]; then
+              gzip -dc /tmp/tracker.sqlite3.gz > data/tracker.sqlite3
+              echo "Restored database: $(du -h data/tracker.sqlite3 | cut -f1)"
+            else
+              echo "Release exists but database asset is missing; starting a new database."
+            fi
+          else
+            echo "No persistent database release yet; starting a new database."
+          fi
+
       - name: Set up Go for WARP
         uses: actions/setup-go@v5
         with:
@@ -91,7 +109,7 @@ jobs:
           python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git"
           seatfinder --version
 
-      - name: Discover and collect every returned Chennai show
+      - name: Discover and collect every returned show
         id: collect
         env:
           MOVIE: ${{ inputs.movie }}
@@ -118,6 +136,21 @@ jobs:
             kill "$(cat warp-test/wireproxy.pid)" || true
           fi
 
+      - name: Persist SQLite history as a replaceable Release asset
+        if: always() && hashFiles('data/tracker.sqlite3') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gzip -1 -c data/tracker.sqlite3 > /tmp/tracker.sqlite3.gz
+          if ! gh release view tracker-db-latest >/dev/null 2>&1; then
+            gh release create tracker-db-latest \
+              --title "Dugout tracker database (latest)" \
+              --notes "Persistent SQLite history for the Dugout live seat snapshot workflow. The asset is replaced after each run."
+          fi
+          gh release upload tracker-db-latest /tmp/tracker.sqlite3.gz \
+            --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Persisted compressed database: $(du -h /tmp/tracker.sqlite3.gz | cut -f1)"
+
       - name: Upload complete or partial collection
         if: always()
         uses: actions/upload-artifact@v4
@@ -129,16 +162,3 @@ jobs:
             data/tracker.sqlite3
           if-no-files-found: warn
           retention-days: 90
-
-      - name: Commit captured history, including partial dates
-        if: always() && hashFiles('data/tracker.sqlite3') != ''
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/tracker.sqlite3
-          if git diff --cached --quiet; then
-            echo "No database changes to commit."
-          else
-            git commit -m "Store Chennai seat history snapshot"
-            git push
-          fi
