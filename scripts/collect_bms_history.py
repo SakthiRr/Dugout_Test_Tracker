@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS show_snapshots (
 CREATE TABLE IF NOT EXISTS seat_snapshots (
   run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_key TEXT NOT NULL,
   seat_label TEXT NOT NULL, row_label TEXT, seat_number TEXT, grid_position INTEGER,
-  status TEXT, area_code TEXT, area_name TEXT, price REAL, seat_type TEXT,
+  status TEXT, area_code TEXT, area_name TEXT, provider_area_id TEXT, price REAL, seat_type TEXT,
   PRIMARY KEY (run_id, platform, show_id, seat_key)
 );
 CREATE TABLE IF NOT EXISTS show_category_prices (
@@ -106,6 +106,9 @@ def migrate_schema(con):
     else:
         con.executescript(DB_SCHEMA)
     category_cols = {r[1] for r in con.execute("PRAGMA table_info(show_category_prices)")}
+    seat_cols_now = {r[1] for r in con.execute("PRAGMA table_info(seat_snapshots)")}
+    if "provider_area_id" not in seat_cols_now:
+        con.execute("ALTER TABLE seat_snapshots ADD COLUMN provider_area_id TEXT")
     if "source_ids" not in category_cols:
         con.execute("ALTER TABLE show_category_prices ADD COLUMN source_ids TEXT")
     if "source_data" not in category_cols:
@@ -138,6 +141,7 @@ def call_seatfinder(command, args, date):
 def build_seat_key(seat):
     """Stable identity for a seat even when labels repeat across seating areas."""
     parts = (
+        str(seat.get("provider_area_id") or ""),
         str(seat.get("area_code") or ""),
         str(seat.get("area_name") or ""),
         str(seat.get("row") or ""),
@@ -226,9 +230,9 @@ def build_category_reports(con, run_id):
         by_show.setdefault((platform,sid),[]).append(cat)
     info={(r[0],r[1]):(r[2],r[3],r[4],r[5]) for r in con.execute(
       "SELECT platform,show_id,venue_id,venue_name,show_date,format FROM show_snapshots WHERE run_id=?",(run_id,))}
-    seats=con.execute("""SELECT platform,show_id,seat_key,seat_label,status,area_code,area_name
+    seats=con.execute("""SELECT platform,show_id,seat_key,seat_label,status,area_code,area_name,provider_area_id
       FROM seat_snapshots WHERE run_id=? ORDER BY platform,show_id,seat_key""",(run_id,)).fetchall()
-    for platform,sid,seat_key,label,status,area_code,area_name in seats:
+    for platform,sid,seat_key,label,status,area_code,area_name,provider_area_id in seats:
         vid,vname,day,show_format=info.get((platform,sid),(None,None,None,""))
         cat,reason=category_match_for_area(
             area_code,area_name,by_show.get((platform,sid),[]),platform,show_format
@@ -236,7 +240,8 @@ def build_category_reports(con, run_id):
         valid=bool(cat and isinstance(cat.get("price"),(int,float)) and cat["price"]>0)
         mappings.append({"platform":platform,"show_id":sid,"venue_id":vid,"venue_name":vname,
           "show_date":day,"seat_key":seat_key,"seat_label":label,"seat_status":status,"seat_area_code":area_code,
-          "seat_area_name":area_name,"mapping_status":"verified" if valid else "unmatched",
+          "seat_area_name":area_name,"seat_provider_area_id":provider_area_id,
+          "mapping_status":"verified" if valid else "unmatched",
           "match_method":reason,"category_code":cat.get("code") if cat else None,
           "category_name":cat.get("label") if cat else None,
           "ticket_face_value":cat.get("price") if valid else None})
@@ -479,10 +484,10 @@ def main():
                             movement = "status_changed"
                     con.execute("""INSERT OR REPLACE INTO seat_snapshots
                       (run_id,platform,show_id,seat_key,seat_label,row_label,seat_number,grid_position,status,area_code,
-                       area_name,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                       area_name,provider_area_id,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                       (run_id,platform,sid,seat_key,label,seat.get("row"),seat.get("number"),
                        seat.get("grid_position"),status,seat.get("area_code"),seat.get("area_name"),
-                       seat.get("price"),seat.get("seat_type")))
+                       seat.get("provider_area_id"),seat.get("price"),seat.get("seat_type")))
                     if movement:
                         con.execute("""INSERT OR REPLACE INTO seat_movements
                           (run_id,platform,show_id,seat_key,seat_label,previous_status,current_status,movement)
