@@ -21,7 +21,7 @@ on:
       platform:
         description: Source platform
         required: true
-        default: "bms"
+        default: "both"
         type: choice
         options:
           - bms
