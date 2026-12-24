@@ -1,24 +1,30 @@
 #!/usr/bin/env python3
-"""Safely enrich SeatFinder's BMS category records with explicit source identifiers.
+"""Conservatively preserve BMS and District category evidence in SeatFinder.
 
-Only copies identifier fields actually present in the provider payload. It never
-guesses a category code from a category label or seat-area name.
+The patch refuses to continue if upstream source anchors change. It never infers
+category codes from ordering or fuzzy name similarity.
 """
 from pathlib import Path
 import importlib.util
 
-spec = importlib.util.find_spec("seatfinder.providers.bms")
-if spec is None or not spec.origin:
-    raise SystemExit("Could not locate installed SeatFinder BMS provider")
-path = Path(spec.origin)
-source = path.read_text(encoding="utf-8")
-start = source.find("def _categories_for_show(")
-end = source.find("\ndef _format_for_show(", start)
-if start < 0 or end < 0:
-    raise SystemExit("SeatFinder BMS category parser changed; refusing unsafe patch")
 
-replacement = r'''def _categories_for_show(raw_show: dict[str, Any]) -> list[dict[str, Any]]:
-    """Extract face values plus explicit category/area identifiers when present."""
+def module_source(name: str) -> tuple[Path, str]:
+    spec = importlib.util.find_spec(name)
+    if spec is None or not spec.origin:
+        raise SystemExit(f"Could not locate installed {name} provider")
+    path = Path(spec.origin)
+    return path, path.read_text(encoding="utf-8")
+
+
+def patch_bms() -> None:
+    path, source = module_source("seatfinder.providers.bms")
+    start = source.find("def _categories_for_show(")
+    end = source.find("\ndef _format_for_show(", start)
+    if start < 0 or end < 0:
+        raise SystemExit("SeatFinder BMS category parser changed; refusing unsafe patch")
+
+    replacement = r'''def _categories_for_show(raw_show: dict[str, Any]) -> list[dict[str, Any]]:
+    """Preserve raw category evidence and explicit source identifiers."""
     categories: list[dict[str, Any]] = []
     seen: set[tuple[str, float | None, str]] = set()
     identifier_keys = (
@@ -36,8 +42,7 @@ replacement = r'''def _categories_for_show(raw_show: dict[str, Any]) -> list[dic
     def identifiers(obj: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         found = {key: obj[key] for key in identifier_keys
                  if obj.get(key) not in (None, "")}
-        code = next((str(found[key]) for key in code_keys
-                     if key in found), "")
+        code = next((str(found[key]) for key in code_keys if key in found), "")
         return code, found
 
     widgets = (
@@ -63,6 +68,7 @@ replacement = r'''def _categories_for_show(raw_show: dict[str, Any]) -> list[dic
                     "price": price,
                     "availability": str(variable.get("seatAvalibility") or ""),
                     "source_ids": ids,
+                    "source_data": variable,
                 })
 
     for category in (raw_show.get("additionalData") or {}).get("categories") or []:
@@ -79,8 +85,69 @@ replacement = r'''def _categories_for_show(raw_show: dict[str, Any]) -> list[dic
                     "price": price,
                     "availability": str(category.get("availability") or ""),
                     "source_ids": ids,
+                    "source_data": category,
                 })
     return categories
 '''
-path.write_text(source[:start] + replacement + source[end:], encoding="utf-8")
-print(f"Patched BMS category identifier extraction in {path}")
+    source = source[:start] + replacement + source[end:]
+
+    old_area_counts = '''                area_counts=[
+                    {
+                        "code": "",
+                        "label": category.get("label") or "",
+                        "price": category.get("price"),
+                        "available": None,
+                        "total": None,
+                        "availability": category.get("availability") or "",
+                    }
+                    for category in categories
+                ],'''
+    new_area_counts = '''                area_counts=[
+                    {
+                        "code": category.get("code") or "",
+                        "label": category.get("label") or "",
+                        "price": category.get("price"),
+                        "available": None,
+                        "total": None,
+                        "availability": category.get("availability") or "",
+                        "source_ids": category.get("source_ids") or {},
+                        "source_data": category.get("source_data") or {},
+                    }
+                    for category in categories
+                ],'''
+    if old_area_counts not in source:
+        raise SystemExit("SeatFinder BMS show category handoff changed; refusing unsafe patch")
+    source = source.replace(old_area_counts, new_area_counts, 1)
+
+    old_match = "            matched = _match_show_area(area.name, show.area_counts)"
+    new_match = '''            exact_matches = [
+                item for item in show.area_counts
+                if _normalize(str(item.get("label") or "")) == _normalize(area.name)
+            ]
+            matched = exact_matches[0] if len(exact_matches) == 1 else None'''
+    if old_match not in source:
+        raise SystemExit("SeatFinder BMS area matcher changed; refusing unsafe patch")
+    source = source.replace(old_match, new_match, 1)
+
+    path.write_text(source, encoding="utf-8")
+    print(f"Patched BMS category evidence and strict matching in {path}")
+
+
+def patch_district() -> None:
+    path, source = module_source("seatfinder.providers.district")
+    old = '''                        "total": _int(area.get("sTotal")),
+                    }
+                    for area in areas'''
+    new = '''                        "total": _int(area.get("sTotal")),
+                        "source_data": area,
+                    }
+                    for area in areas'''
+    if old not in source:
+        raise SystemExit("SeatFinder District category parser changed; refusing unsafe patch")
+    source = source.replace(old, new, 1)
+    path.write_text(source, encoding="utf-8")
+    print(f"Patched District category source evidence in {path}")
+
+
+patch_bms()
+patch_district()
