@@ -30,6 +30,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: live-seat-snapshot
@@ -58,7 +59,18 @@ jobs:
               echo "Release exists but database asset is missing; starting a new database."
             fi
           else
-            echo "No persistent database release yet; starting a new database."
+            echo "No persistent database release yet; recovering the latest saved history from Run #13."
+            mkdir -p /tmp/dugout-seed
+            if gh run download 51489738263 --name dugout-live-seat-snapshot --dir /tmp/dugout-seed; then
+              if [ -s /tmp/dugout-seed/data/tracker.sqlite3 ]; then
+                cp /tmp/dugout-seed/data/tracker.sqlite3 data/tracker.sqlite3
+                echo "Recovered historical database: $(du -h data/tracker.sqlite3 | cut -f1)"
+              else
+                echo "Run #13 artifact did not contain the database; starting a new database."
+              fi
+            else
+              echo "Could not recover Run #13 artifact; starting a new database."
+            fi
           fi
 
       - name: Set up Go for WARP
