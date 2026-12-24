@@ -104,7 +104,7 @@ def build_platform_breakdown(con, run_id):
             "venue_names": row[2], "dates_with_shows": row[3],
             "seat_capacity_from_summaries": row[4],
             "available_from_summaries": row[5],
-            "booked_as_reported_by_seatfinder": row[6],
+            "confirmed_booked_seats": row[6],
             "unknown_from_summaries": row[7],
             "estimated_face_value_inr": round(row[8], 2),
             "booked_seats_missing_price": row[9],
@@ -239,6 +239,8 @@ def main():
                 booked_missing = [s for s in seats if s.get("status") == "booked"
                                   and not isinstance(s.get("price"),(int,float))]
                 face_value = sum(float(s["price"]) for s in booked_priced)
+                confirmed_booked = int(by_status.get("booked", 0) or 0)
+                held_count = int(by_status.get("held", 0) or 0)
                 if valid:
                     result["maps_with_summary"] += 1
                     totals["maps_with_summary"] += 1
@@ -254,16 +256,17 @@ def main():
                 venue = show.get("venue") or {}
                 price = show.get("price") or {}
                 show_day = (show.get("starts_at") or show_date)[:10]
+                platform = show.get("platform") or args.platform
                 con.execute("""INSERT OR REPLACE INTO show_snapshots
                   (run_id,show_id,show_date,platform,venue_id,venue_name,screen,starts_at,
                    language,format,min_price,max_price,currency,total,available,booked,
                    unknown,occupancy_pct,priced_booked_seats,estimated_face_value,
                    missing_booked_prices)
                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                  (run_id,sid,show_day,show.get("platform"),venue.get("id"),venue.get("name"),
+                  (run_id,sid,show_day,platform,venue.get("id"),venue.get("name"),
                    venue.get("screen"),show.get("starts_at"),show.get("language"),
                    show.get("format"),price.get("min"),price.get("max"),price.get("currency"),
-                   summary.get("total"),summary.get("available"),summary.get("booked"),
+                   summary.get("total"),summary.get("available"),confirmed_booked,
                    by_status.get("unknown",0),summary.get("occupancy_pct"),
                    len(booked_priced),face_value,len(booked_missing)))
 
