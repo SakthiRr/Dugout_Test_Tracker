@@ -25,14 +25,18 @@ replacement = r'''def _categories_for_show(raw_show: dict[str, Any]) -> list[dic
         "areaCode", "area_code", "seatTypeCode", "seat_type_code",
         "categoryCode", "category_code", "seatCategoryCode",
         "seat_category_code", "code", "areaId", "area_id",
-        "seatTypeId", "seat_type_id", "categoryId", "category_id",
-        "id",
+        "seatTypeId", "seat_type_id", "categoryId", "category_id", "id",
+    )
+    code_keys = (
+        "areaCode", "area_code", "seatTypeCode", "seat_type_code",
+        "categoryCode", "category_code", "seatCategoryCode",
+        "seat_category_code", "code",
     )
 
     def identifiers(obj: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         found = {key: obj[key] for key in identifier_keys
                  if obj.get(key) not in (None, "")}
-        code = next((str(found[key]) for key in identifier_keys
+        code = next((str(found[key]) for key in code_keys
                      if key in found), "")
         return code, found
 
