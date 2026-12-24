@@ -1,0 +1,27 @@
+{
+  "city": "Chennai",
+  "movie_used_for_discovery": "Avengers: Doomsday",
+  "run_id": "20261224T021642Z",
+  "captured_at": "2026-12-24T02:16:42+00:00",
+  "note": "Review queue only. No pair is confirmed as a canonical cinema alias. Verify physical branch/address before promoting. Crossed Grand Mall/XB Mall matches are explicitly rejected.",
+  "candidates": [
+    {"bms_id":"ACON","bms_name":"AGS Cinemas OMR: Navlur","district_id":"10185","district_name":"AGS Cinemas OMR, Navlur, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"ACVM","bms_name":"AGS Cinemas: Villivakkam","district_id":"10184","district_name":"AGS Cinemas, Villivakkam, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"AGSM","bms_name":"AGS Cinemas: Maduravoyal","district_id":"10186","district_name":"AGS Cinemas, Maduravoyal, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"CBMC","bms_name":"Cinepolis: BSR Mall, OMR, Thoraipakkam","district_id":"9505","district_name":"Cinepolis BSR Mall OMR, Thoraipakkam, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"INPR","bms_name":"INOX: LUXE Phoenix Market City, Velachery","district_id":"1020779","district_name":"INOX Phoenix Market City (formerly Jazz Cinemas), Velachery, Chennai","similarity":0.872,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"MCSK","bms_name":"Miraj Cinemas: Sekaran Mall, Perrumbakkam","district_id":"1030432","district_name":"Miraj Cinemas : Sekaran Mall, Perrumbakkam","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PBRM","bms_name":"PVR: Perambur, Spectrum Mall","district_id":"1022266","district_name":"PVR Perambur Spectrum Mall, Perambur, Chennai","similarity":0.824,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PCAN","bms_name":"PVR: VR Chennai, Anna Nagar","district_id":"1022304","district_name":"PVR VR Mall, Anna Nagar, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PGMV","bms_name":"PVR: Grand Mall, Velachery","district_id":"1022271","district_name":"PVR Grand Mall, Velachery, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PGMV","bms_name":"PVR: Grand Mall, Velachery","district_id":"1102631","district_name":"PVR XB Mall, Velachery","similarity":0.8,"status":"rejected_conflicting_branch_name"},
+    {"bms_id":"PGRA","bms_name":"PVR: Grand Galada, Pallavaram","district_id":"1022276","district_name":"PVR Grand Galada Mall, Pallavaram, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PSKL","bms_name":"PVR: SKLS Galaxy Mall, Red Hills Chennai","district_id":"1020784","district_name":"PVR SKLS Galaxy Mall, Red Hills, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PVES","bms_name":"HDFC Millennia PVR: Escape-Express Avenue Mall","district_id":"1022257","district_name":"HDFC Millennia PVR Escape-Express Avenue Mall, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PVHR","bms_name":"PVR: Heritage RSL ECR, Chennai","district_id":"1022292","district_name":"PVR Heritage RSL, ECR, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PVPZ","bms_name":"PVR: Palazzo, The Nexus Vijaya Mall","district_id":"1022274","district_name":"PVR Palazzo, The Nexus Vijaya Mall, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PVSR","bms_name":"PVR: Sathyam, Royapettah","district_id":"1022244","district_name":"PVR Sathyam, Royapettah, Chennai","similarity":1.0,"status":"pending_physical_branch_confirmation"},
+    {"bms_id":"PXBV","bms_name":"PVR: XB Mall, Velachery","district_id":"1022271","district_name":"PVR Grand Mall, Velachery, Chennai","similarity":0.8,"status":"rejected_conflicting_branch_name"},
+    {"bms_id":"PXBV","bms_name":"PVR: XB Mall, Velachery","district_id":"1102631","district_name":"PVR XB Mall, Velachery","similarity":1.0,"status":"pending_physical_branch_confirmation"}
+  ]
+}
