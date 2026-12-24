@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Audit showtime coverage and collect every SeatFinder-returned seat map."""
 import argparse
+import difflib
 import json
+import re
 import os
 import sqlite3
 import subprocess
@@ -66,6 +68,73 @@ def call_seatfinder(command, args, date):
 
 def safe_name(value):
     return "".join(c if c.isalnum() or c in "-_" else "_" for c in value)
+
+def warning_key(warning):
+    return json.dumps(warning, sort_keys=True, ensure_ascii=False)
+
+def is_expected_warning(warning):
+    return warning.get("code") == "DATE_NOT_OPEN"
+
+def normalize_venue(value):
+    value = (value or "").lower()
+    value = re.sub(r"\\b(chennai|formerly|the|cinemas|cinema|multiplex|mall|a/c|rgb|laser|dolby|atmos|4k|3d|2k)\\b", " ", value)
+    value = re.sub(r"[^a-z0-9]+", " ", value)
+    return " ".join(value.split())
+
+def build_platform_breakdown(con, run_id):
+    result = {}
+    platforms = [r[0] for r in con.execute(
+        "SELECT DISTINCT platform FROM show_snapshots WHERE run_id=? ORDER BY platform", (run_id,))]
+    for platform in platforms:
+        row = con.execute("""
+          SELECT COUNT(*), COUNT(DISTINCT venue_id), COUNT(DISTINCT venue_name),
+                 COUNT(DISTINCT show_date), COALESCE(SUM(total),0),
+                 COALESCE(SUM(available),0), COALESCE(SUM(booked),0),
+                 COALESCE(SUM(unknown),0), COALESCE(SUM(estimated_face_value),0),
+                 COALESCE(SUM(missing_booked_prices),0)
+          FROM show_snapshots WHERE run_id=? AND platform=?
+        """, (run_id, platform)).fetchone()
+        statuses = {r[0]: r[1] for r in con.execute("""
+          SELECT ss.status, COUNT(*) FROM seat_snapshots ss
+          JOIN show_snapshots sh ON sh.run_id=ss.run_id AND sh.show_id=ss.show_id
+          WHERE ss.run_id=? AND sh.platform=? GROUP BY ss.status
+        """, (run_id, platform))}
+        result[platform] = {
+            "showtimes": row[0], "source_venue_ids": row[1],
+            "venue_names": row[2], "dates_with_shows": row[3],
+            "seat_capacity_from_summaries": row[4],
+            "available_from_summaries": row[5],
+            "booked_as_reported_by_seatfinder": row[6],
+            "unknown_from_summaries": row[7],
+            "estimated_face_value_inr": round(row[8], 2),
+            "booked_seats_missing_price": row[9],
+            "saved_seat_records_by_status": statuses
+        }
+    return result
+
+def build_venue_alias_candidates(con, run_id):
+    bms = [r[0] for r in con.execute(
+        "SELECT DISTINCT venue_name FROM show_snapshots WHERE run_id=? AND platform='bms' AND venue_name IS NOT NULL", (run_id,))]
+    district = [r[0] for r in con.execute(
+        "SELECT DISTINCT venue_name FROM show_snapshots WHERE run_id=? AND platform='district' AND venue_name IS NOT NULL", (run_id,))]
+    candidates = []
+    for b_name in bms:
+        b_norm = normalize_venue(b_name)
+        if not b_norm:
+            continue
+        for d_name in district:
+            d_norm = normalize_venue(d_name)
+            if not d_norm:
+                continue
+            score = difflib.SequenceMatcher(None, b_norm, d_norm).ratio()
+            if score >= 0.80:
+                candidates.append({
+                    "bms_venue_name": b_name,
+                    "district_venue_name": d_name,
+                    "name_similarity": round(score, 3),
+                    "status": "candidate_only_manual_confirmation_required"
+                })
+    return sorted(candidates, key=lambda x: (-x["name_similarity"], x["bms_venue_name"]))
 
 def main():
     ap = argparse.ArgumentParser()
@@ -140,11 +209,19 @@ def main():
             result["seat_maps_returned"] = len(shows)
             result["missing_seat_maps"] = sorted(discovered_ids - returned_ids)
             result["unmatched_seat_maps"] = sorted(returned_ids - discovered_ids) if discovered_ids else []
-            warnings = show_warnings + (payload.get("warnings") or data.get("warnings") or [])
+            raw_warnings = show_warnings + (payload.get("warnings") or data.get("warnings") or [])
+            warnings = list({warning_key(w): w for w in raw_warnings}.values())
+            expected_warnings = [w for w in warnings if is_expected_warning(w)]
+            actionable_warnings = [w for w in warnings if not is_expected_warning(w)]
             result["warnings"] = warnings
+            result["expected_warnings"] = expected_warnings
+            result["actionable_warnings"] = actionable_warnings
             result["warning_count"] = len(warnings)
+            result["actionable_warning_count"] = len(actionable_warnings)
             totals["shows_returned"] += len(shows)
             totals["warnings"] += len(warnings)
+            totals.setdefault("actionable_warnings", 0)
+            totals["actionable_warnings"] += len(actionable_warnings)
 
             for show in shows:
                 sid = show.get("show_id")
@@ -218,8 +295,8 @@ def main():
 
             if result["missing_seat_maps"]:
                 result["error"] = "Some discovered showtimes did not return seat maps."
-            if warnings and not result["error"]:
-                result["error"] = "SeatFinder returned warnings; inspect provider coverage."
+            if actionable_warnings and not result["error"]:
+                result["error"] = "SeatFinder returned actionable warnings; inspect provider coverage."
             totals["dates_succeeded"] += 1
         except Exception as exc:
             result["error"] = str(exc)
@@ -236,6 +313,8 @@ def main():
     con.commit()
     movement_counts = {r[0]:r[1] for r in con.execute(
         "SELECT movement,COUNT(*) FROM seat_movements WHERE run_id=? GROUP BY movement",(run_id,))}
+    platform_breakdown = build_platform_breakdown(con, run_id)
+    venue_alias_candidates = build_venue_alias_candidates(con, run_id)
     db_counts = {
         "runs":con.execute("SELECT COUNT(*) FROM collection_runs").fetchone()[0],
         "show_snapshots":con.execute("SELECT COUNT(*) FROM show_snapshots").fetchone()[0],
@@ -255,8 +334,12 @@ def main():
                     "showtimes_discovered":totals["showtimes_discovered"],
                     "seat_maps_returned":totals["shows_returned"],
                     "discovered_shows_without_seat_maps":missing_total,
-                    "coverage_complete":totals["dates_failed"] == 0 and missing_total == 0 and totals["warnings"] == 0},
+                    "expected_provider_date_warnings":sum(len(x.get("expected_warnings",[])) for x in date_results),
+                    "actionable_warnings":totals.get("actionable_warnings",0),
+                    "coverage_complete":totals["dates_failed"] == 0 and missing_total == 0 and totals.get("actionable_warnings",0) == 0},
         **totals,
+        "platform_breakdown":platform_breakdown,
+        "cross_platform_venue_alias_candidates":venue_alias_candidates,
         "occupancy_pct":round(100*totals["booked"]/(totals["booked"]+totals["available"]),2)
             if totals["booked"]+totals["available"] else None,
         "estimated_face_value_inr":round(totals["estimated_face_value"],2),
@@ -267,10 +350,11 @@ def main():
         json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("HISTORY SUMMARY:",json.dumps(summary,ensure_ascii=False),flush=True)
 
-    if failures or missing_total or totals["warnings"]:
+    if failures or missing_total or totals.get("actionable_warnings",0):
         raise RuntimeError(
             f"Collection incomplete: {len(failures)} date failures; "
-            f"{missing_total} discovered showtimes missing seat maps. "
+            f"{missing_total} discovered showtimes missing seat maps; "
+            f"{totals.get('actionable_warnings',0)} actionable warnings. "
             "Partial results were saved for audit."
         )
 
