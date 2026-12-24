@@ -25,23 +25,60 @@ CREATE TABLE IF NOT EXISTS show_snapshots (
   total INTEGER, available INTEGER, booked INTEGER, unknown INTEGER,
   occupancy_pct REAL, priced_booked_seats INTEGER DEFAULT 0,
   estimated_face_value REAL, missing_booked_prices INTEGER DEFAULT 0,
-  PRIMARY KEY (run_id, show_id)
+  PRIMARY KEY (run_id, platform, show_id)
 );
 CREATE TABLE IF NOT EXISTS seat_snapshots (
-  run_id TEXT NOT NULL, show_id TEXT NOT NULL, seat_label TEXT NOT NULL,
+  run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_label TEXT NOT NULL,
   row_label TEXT, seat_number TEXT, status TEXT, area_code TEXT, area_name TEXT,
   price REAL, seat_type TEXT,
-  PRIMARY KEY (run_id, show_id, seat_label)
+  PRIMARY KEY (run_id, platform, show_id, seat_label)
 );
 CREATE TABLE IF NOT EXISTS seat_movements (
-  run_id TEXT NOT NULL, show_id TEXT NOT NULL, seat_label TEXT NOT NULL,
+  run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_label TEXT NOT NULL,
   previous_status TEXT, current_status TEXT, movement TEXT,
-  PRIMARY KEY (run_id, show_id, seat_label)
+  PRIMARY KEY (run_id, platform, show_id, seat_label)
 );
 CREATE INDEX IF NOT EXISTS idx_show_date ON show_snapshots(show_date);
-CREATE INDEX IF NOT EXISTS idx_show_id ON show_snapshots(show_id);
-CREATE INDEX IF NOT EXISTS idx_seat_show ON seat_snapshots(show_id, seat_label);
+CREATE INDEX IF NOT EXISTS idx_show_id ON show_snapshots(platform, show_id);
+CREATE INDEX IF NOT EXISTS idx_seat_show ON seat_snapshots(platform, show_id, seat_label);
 """
+
+def migrate_schema(con):
+    """Migrate old databases to platform-aware primary keys, preserving history."""
+    info = list(con.execute("PRAGMA table_info(show_snapshots)"))
+    cols = {r[1] for r in info}
+    pk = [r[1] for r in sorted([r for r in info if r[5]], key=lambda x: x[5])]
+    if cols and ("platform" not in cols or pk != ["run_id", "platform", "show_id"]):
+        con.executescript("""
+          ALTER TABLE show_snapshots RENAME TO show_snapshots_legacy;
+          ALTER TABLE seat_snapshots RENAME TO seat_snapshots_legacy;
+          ALTER TABLE seat_movements RENAME TO seat_movements_legacy;
+        """)
+        con.executescript(DB_SCHEMA)
+        con.execute("""INSERT OR IGNORE INTO show_snapshots
+          SELECT run_id,show_id,show_date,COALESCE(platform,'unknown'),venue_id,venue_name,
+                 screen,starts_at,language,format,min_price,max_price,currency,total,available,
+                 booked,unknown,occupancy_pct,priced_booked_seats,estimated_face_value,
+                 missing_booked_prices FROM show_snapshots_legacy""")
+        con.execute("""INSERT OR IGNORE INTO seat_snapshots
+          SELECT ss.run_id,COALESCE(sh.platform,'unknown'),ss.show_id,ss.seat_label,
+                 ss.row_label,ss.seat_number,ss.status,ss.area_code,ss.area_name,ss.price,ss.seat_type
+          FROM seat_snapshots_legacy ss LEFT JOIN show_snapshots_legacy sh
+            ON sh.run_id=ss.run_id AND sh.show_id=ss.show_id""")
+        con.execute("""INSERT OR IGNORE INTO seat_movements
+          SELECT sm.run_id,COALESCE(sh.platform,'unknown'),sm.show_id,sm.seat_label,
+                 sm.previous_status,sm.current_status,sm.movement
+          FROM seat_movements_legacy sm LEFT JOIN show_snapshots_legacy sh
+            ON sh.run_id=sm.run_id AND sh.show_id=sm.show_id""")
+        con.executescript("""
+          DROP TABLE show_snapshots_legacy;
+          DROP TABLE seat_snapshots_legacy;
+          DROP TABLE seat_movements_legacy;
+        """)
+        con.executescript(DB_SCHEMA)
+    else:
+        con.executescript(DB_SCHEMA)
+    con.commit()
 
 def call_seatfinder(command, args, date):
     cmd = ["seatfinder", command, "--city", args.city, "--movie", args.movie,
@@ -96,7 +133,7 @@ def build_platform_breakdown(con, run_id):
         """, (run_id, platform)).fetchone()
         statuses = {r[0]: r[1] for r in con.execute("""
           SELECT ss.status, COUNT(*) FROM seat_snapshots ss
-          JOIN show_snapshots sh ON sh.run_id=ss.run_id AND sh.show_id=ss.show_id
+          JOIN show_snapshots sh ON sh.run_id=ss.run_id AND sh.platform=ss.platform AND sh.show_id=ss.show_id
           WHERE ss.run_id=? AND sh.platform=? GROUP BY ss.status
         """, (run_id, platform))}
         result[platform] = {
@@ -170,7 +207,7 @@ def main():
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     captured_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     con = sqlite3.connect(db_path)
-    con.executescript(DB_SCHEMA)
+    migrate_schema(con)
     con.execute("""INSERT OR REPLACE INTO collection_runs
       (run_id,captured_at,city,movie,platform,requested_date,dates_requested)
       VALUES(?,?,?,?,?,?,?)""",
@@ -244,7 +281,7 @@ def main():
                 if valid:
                     result["maps_with_summary"] += 1
                     totals["maps_with_summary"] += 1
-                    totals["booked"] += int(summary["booked"])
+                    totals["booked"] += confirmed_booked
                     totals["available"] += int(summary["available"])
                     totals["unknown"] += int(by_status.get("unknown",0) or 0)
                     totals["held"] += int(by_status.get("held",0) or 0)
@@ -275,9 +312,9 @@ def main():
                     status = seat.get("status") or "unknown"
                     previous = con.execute("""SELECT ss.status FROM seat_snapshots ss
                       JOIN collection_runs cr ON cr.run_id=ss.run_id
-                      WHERE ss.show_id=? AND ss.seat_label=? AND cr.captured_at < ?
+                      WHERE ss.platform=? AND ss.show_id=? AND ss.seat_label=? AND cr.captured_at < ?
                       ORDER BY cr.captured_at DESC LIMIT 1""",
-                      (sid,label,captured_at)).fetchone()
+                      (platform,sid,label,captured_at)).fetchone()
                     movement = None
                     if previous and previous[0] != status:
                         if previous[0] != "booked" and status == "booked":
@@ -287,14 +324,15 @@ def main():
                         else:
                             movement = "status_changed"
                     con.execute("""INSERT OR REPLACE INTO seat_snapshots
-                      (run_id,show_id,seat_label,row_label,seat_number,status,area_code,
-                       area_name,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                      (run_id,sid,label,seat.get("row"),seat.get("number"),status,
-                       seat.get("area_code"),seat.get("area_name"),seat.get("price"),
-                       seat.get("seat_type")))
+                      (run_id,platform,show_id,seat_label,row_label,seat_number,status,area_code,
+                       area_name,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                      (run_id,platform,sid,label,seat.get("row"),seat.get("number"),status,
+                       seat.get("area_code"),seat.get("area_name"),seat.get("price"),seat.get("seat_type")))
                     if movement:
-                        con.execute("INSERT OR REPLACE INTO seat_movements VALUES(?,?,?,?,?,?)",
-                                    (run_id,sid,label,previous[0],status,movement))
+                        con.execute("""INSERT OR REPLACE INTO seat_movements
+                          (run_id,platform,show_id,seat_label,previous_status,current_status,movement)
+                          VALUES(?,?,?,?,?,?,?)""",
+                          (run_id,platform,sid,label,previous[0],status,movement))
 
             if result["missing_seat_maps"]:
                 result["error"] = "Some discovered showtimes did not return seat maps."
