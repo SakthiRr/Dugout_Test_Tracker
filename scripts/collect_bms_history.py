@@ -77,7 +77,7 @@ def is_expected_warning(warning):
 
 def normalize_venue(value):
     value = (value or "").lower()
-    value = re.sub(r"\\b(chennai|formerly|the|cinemas|cinema|multiplex|mall|a/c|rgb|laser|dolby|atmos|4k|3d|2k)\\b", " ", value)
+    value = re.sub(r"\b(chennai|formerly|the|cinemas|cinema|multiplex|mall|a/c|rgb|laser|dolby|atmos|4k|3d|2k)\b", " ", value)
     value = re.sub(r"[^a-z0-9]+", " ", value)
     return " ".join(value.split())
 
