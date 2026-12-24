@@ -29,8 +29,8 @@ CREATE TABLE IF NOT EXISTS show_snapshots (
 );
 CREATE TABLE IF NOT EXISTS seat_snapshots (
   run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_key TEXT NOT NULL,
-  seat_label TEXT NOT NULL, row_label TEXT, seat_number TEXT, status TEXT, area_code TEXT, area_name TEXT,
-  price REAL, seat_type TEXT,
+  seat_label TEXT NOT NULL, row_label TEXT, seat_number TEXT, grid_position INTEGER,
+  status TEXT, area_code TEXT, area_name TEXT, price REAL, seat_type TEXT,
   PRIMARY KEY (run_id, platform, show_id, seat_key)
 );
 CREATE TABLE IF NOT EXISTS show_category_prices (
@@ -87,8 +87,8 @@ def migrate_schema(con):
         con.execute("""INSERT OR IGNORE INTO seat_snapshots
           SELECT ss.run_id,COALESCE(sh.platform,'unknown'),ss.show_id,
                  COALESCE(ss.area_code,'') || char(31) || COALESCE(ss.area_name,'') || char(31) ||
-                 COALESCE(ss.row_label,'') || char(31) || COALESCE(ss.seat_number,'') || char(31) || ss.seat_label,
-                 ss.seat_label,ss.row_label,ss.seat_number,ss.status,ss.area_code,ss.area_name,ss.price,ss.seat_type
+                 COALESCE(ss.row_label,'') || char(31) || COALESCE(ss.seat_number,'') || char(31) || ss.seat_label || char(31),
+                 ss.seat_label,ss.row_label,ss.seat_number,NULL,ss.status,ss.area_code,ss.area_name,ss.price,ss.seat_type
           FROM seat_snapshots_legacy ss LEFT JOIN show_snapshots_legacy sh
             ON sh.run_id=ss.run_id AND sh.show_id=ss.show_id""")
         con.execute("""INSERT OR IGNORE INTO seat_movements
@@ -143,6 +143,7 @@ def build_seat_key(seat):
         str(seat.get("row") or ""),
         str(seat.get("number") or ""),
         str(seat.get("label") or ""),
+        str(seat.get("grid_position") if seat.get("grid_position") is not None else ""),
     )
     return chr(31).join(parts)
 
@@ -477,10 +478,11 @@ def main():
                         else:
                             movement = "status_changed"
                     con.execute("""INSERT OR REPLACE INTO seat_snapshots
-                      (run_id,platform,show_id,seat_key,seat_label,row_label,seat_number,status,area_code,
-                       area_name,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-                      (run_id,platform,sid,seat_key,label,seat.get("row"),seat.get("number"),status,
-                       seat.get("area_code"),seat.get("area_name"),seat.get("price"),seat.get("seat_type")))
+                      (run_id,platform,show_id,seat_key,seat_label,row_label,seat_number,grid_position,status,area_code,
+                       area_name,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      (run_id,platform,sid,seat_key,label,seat.get("row"),seat.get("number"),
+                       seat.get("grid_position"),status,seat.get("area_code"),seat.get("area_name"),
+                       seat.get("price"),seat.get("seat_type")))
                     if movement:
                         con.execute("""INSERT OR REPLACE INTO seat_movements
                           (run_id,platform,show_id,seat_key,seat_label,previous_status,current_status,movement)
