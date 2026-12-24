@@ -51,6 +51,22 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
             self.assertEqual(con.execute("SELECT COUNT(*) FROM seat_snapshots").fetchone()[0], 2)
             con.close()
 
+
+    def test_schema_primary_keys_include_platform_for_all_tables(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            con = sqlite3.connect(Path(tmp) / "keys.db")
+            migrate_schema(con)
+            expected = {
+                "show_snapshots": ["run_id", "platform", "show_id"],
+                "seat_snapshots": ["run_id", "platform", "show_id", "seat_label"],
+                "seat_movements": ["run_id", "platform", "show_id", "seat_label"],
+            }
+            for table, wanted in expected.items():
+                info = list(con.execute(f"PRAGMA table_info({table})"))
+                actual = [r[1] for r in sorted([r for r in info if r[5]], key=lambda x: x[5])]
+                self.assertEqual(actual, wanted, table)
+            con.close()
+
     def test_legacy_database_migrates_and_preserves_platform(self):
         with tempfile.TemporaryDirectory() as tmp:
             con = sqlite3.connect(Path(tmp) / "legacy.db")
