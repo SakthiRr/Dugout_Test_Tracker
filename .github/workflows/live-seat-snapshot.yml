@@ -164,8 +164,9 @@ jobs:
           SHOW_DATE: ${{ inputs.date }}
           PLATFORM: ${{ inputs.platform }}
           SEATFINDER_PROXY: socks5h://127.0.0.1:1056
+          DUGOUT_BMS_DIAGNOSTICS_DIR: output/diagnostics
         run: |
-          mkdir -p output/snapshots output/discovery data
+          mkdir -p output/snapshots output/discovery output/diagnostics data
           echo "Collector route: Cloudflare WARP SOCKS5"
           echo "Movie: $MOVIE | City: $CITY | Date: $SHOW_DATE | Platform: $PLATFORM"
           python scripts/collect_bms_history.py \
@@ -206,6 +207,7 @@ jobs:
           path: |
             output/**/*.json
             output/*.json
+            output/diagnostics/*.jsonl
             data/tracker.sqlite3
           if-no-files-found: warn
           retention-days: 90
