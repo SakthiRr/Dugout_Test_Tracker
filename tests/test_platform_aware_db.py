@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from collect_bms_history import migrate_schema, category_match_for_area
+from collect_bms_history import migrate_schema, category_match_for_area, build_seat_key
 
 
 LEGACY_SCHEMA = """
@@ -114,6 +114,14 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
             self.assertEqual(con.execute("SELECT COUNT(*) FROM seat_snapshots").fetchone()[0], 1)
             con.close()
 
+
+    def test_seat_identity_includes_area_and_grid_position(self):
+        base = {"area_code":"5","area_name":"Executive","row":"A","number":"1","label":"A1"}
+        left = dict(base, grid_position=1)
+        right = dict(base, grid_position=2)
+        self.assertNotEqual(build_seat_key(left), build_seat_key(right))
+        other_area = dict(base, area_code="2", area_name="Premium")
+        self.assertNotEqual(build_seat_key(left), build_seat_key(other_area))
 
     def test_category_mapping_requires_unique_exact_evidence(self):
         categories = [
