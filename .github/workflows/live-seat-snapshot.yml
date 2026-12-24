@@ -14,9 +14,9 @@ on:
         default: "Chennai"
         type: string
       date:
-        description: Show date (YYYY-MM-DD) or earliest
+        description: "all" to collect every discovered date, or YYYY-MM-DD / earliest
         required: true
-        default: "earliest"
+        default: "all"
         type: string
       platform:
         description: Source platform
@@ -29,7 +29,7 @@ on:
           - district
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: live-seat-snapshot
@@ -91,7 +91,7 @@ jobs:
           python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git"
           seatfinder --version
 
-      - name: Collect live showtimes and full seat maps through WARP
+      - name: Collect all requested dates and persist historical seat data
         id: collect
         env:
           MOVIE: ${{ inputs.movie }}
@@ -100,79 +100,21 @@ jobs:
           PLATFORM: ${{ inputs.platform }}
           SEATFINDER_PROXY: socks5h://127.0.0.1:1056
         run: |
-          mkdir -p output
+          mkdir -p output data
           echo "Collector route: Cloudflare WARP SOCKS5"
           echo "Proxy: $SEATFINDER_PROXY"
           set +e
-          seatfinder seats \
+          python scripts/collect_bms_history.py \
             --city "$CITY" \
             --movie "$MOVIE" \
             --date "$SHOW_DATE" \
             --platform "$PLATFORM" \
-            --all \
-            --detail full \
-            --no-cache \
-            --json > output/live_seat_snapshot.json
+            --output output \
+            --database data/tracker.sqlite3
           CODE=$?
           set -e
           echo "collector_exit_code=$CODE" >> "$GITHUB_OUTPUT"
-          python - <<'PY'
-          import hashlib
-          import json
-          from pathlib import Path
-
-          path = Path("output/live_seat_snapshot.json")
-          raw = path.read_text(encoding="utf-8") if path.exists() else ""
-          try:
-              data = json.loads(raw)
-          except Exception as exc:
-              print("Collector did not return valid JSON.")
-              print(raw[:2000])
-              raise SystemExit(f"Invalid collector output: {exc}")
-
-          payload = data.get("data") or {}
-          shows = payload.get("shows") or []
-          warnings = data.get("warnings") or []
-          totals = {"total": 0, "available": 0, "booked": 0}
-          counted = 0
-          for show in shows:
-              seat_map = show.get("seat_map") or {}
-              summary = seat_map.get("summary") or {}
-              if all(isinstance(summary.get(k), (int, float)) for k in ("total", "available", "booked")):
-                  for key in totals:
-                      totals[key] += summary[key]
-                  counted += 1
-              print(
-                  "SHOW:",
-                  show.get("platform"),
-                  show.get("show_id"),
-                  "total=", summary.get("total"),
-                  "available=", summary.get("available"),
-                  "booked=", summary.get("booked"),
-              )
-
-          query = data.get("query") or {}
-          manifest = {
-              "generated_at": data.get("generated_at"),
-              "schema_version": data.get("schema_version"),
-              "query": query,
-              "collector_ok": data.get("ok"),
-              "shows_returned": len(shows),
-              "shows_with_numeric_seat_summary": counted,
-              "warnings_count": len(warnings),
-              "seat_totals_across_valid_maps": totals,
-              "reported_occupancy_pct": round(100 * totals["booked"] / totals["total"], 2) if counted and totals["total"] else None,
-              "raw_json_sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
-          }
-          Path("output/collection_summary.json").write_text(
-              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          print("COLLECTION SUMMARY:", json.dumps(manifest, ensure_ascii=False))
-          print(f"Warnings: {len(warnings)}")
-          for warning in warnings:
-              print("WARNING:", warning)
-          PY
+          exit "$CODE"
 
       - name: Stop WARP proxy
         if: always()
@@ -186,9 +128,25 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dugout-live-seat-snapshot
-          path: output/*.json
+          path: |
+            output/*.json
+            output/snapshots/*.json
+            data/tracker.sqlite3
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 90
+
+      - name: Commit historical database
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/tracker.sqlite3
+          if git diff --cached --quiet; then
+            echo "No database changes to commit."
+          else
+            git commit -m "Store BMS seat history snapshot"
+            git push
+          fi
 
       - name: Mark collection failure
         if: steps.collect.outputs.collector_exit_code != '0'
