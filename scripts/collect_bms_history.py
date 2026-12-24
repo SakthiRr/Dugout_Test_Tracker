@@ -48,7 +48,22 @@ def migrate_schema(con):
     info = list(con.execute("PRAGMA table_info(show_snapshots)"))
     cols = {r[1] for r in info}
     pk = [r[1] for r in sorted([r for r in info if r[5]], key=lambda x: x[5])]
-    if cols and ("platform" not in cols or pk != ["run_id", "platform", "show_id"]):
+    seat_info = list(con.execute("PRAGMA table_info(seat_snapshots)"))
+    seat_cols = {r[1] for r in seat_info}
+    seat_pk = [r[1] for r in sorted([r for r in seat_info if r[5]], key=lambda x: x[5])]
+    movement_info = list(con.execute("PRAGMA table_info(seat_movements)"))
+    movement_cols = {r[1] for r in movement_info}
+    movement_pk = [r[1] for r in sorted([r for r in movement_info if r[5]], key=lambda x: x[5])]
+    needs_migration = bool(cols) and (
+        "platform" not in cols or pk != ["run_id", "platform", "show_id"]
+    )
+    needs_migration = needs_migration or (bool(seat_cols) and (
+        "platform" not in seat_cols or seat_pk != ["run_id", "platform", "show_id", "seat_label"]
+    ))
+    needs_migration = needs_migration or (bool(movement_cols) and (
+        "platform" not in movement_cols or movement_pk != ["run_id", "platform", "show_id", "seat_label"]
+    ))
+    if needs_migration:
         con.executescript("""
           ALTER TABLE show_snapshots RENAME TO show_snapshots_legacy;
           ALTER TABLE seat_snapshots RENAME TO seat_snapshots_legacy;
