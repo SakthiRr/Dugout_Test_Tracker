@@ -33,6 +33,15 @@ CREATE TABLE IF NOT EXISTS seat_snapshots (
   price REAL, seat_type TEXT,
   PRIMARY KEY (run_id, platform, show_id, seat_label)
 );
+CREATE TABLE IF NOT EXISTS show_category_prices (
+  run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL,
+  category_index INTEGER NOT NULL, category_code TEXT, category_name TEXT,
+  ticket_price REAL, currency TEXT, available INTEGER, total INTEGER,
+  availability TEXT,
+  PRIMARY KEY (run_id, platform, show_id, category_index)
+);
+CREATE INDEX IF NOT EXISTS idx_category_show
+  ON show_category_prices(run_id, platform, show_id);
 CREATE TABLE IF NOT EXISTS seat_movements (
   run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_label TEXT NOT NULL,
   previous_status TEXT, current_status TEXT, movement TEXT,
@@ -324,6 +333,19 @@ def main():
                    summary.get("total"),summary.get("available"),confirmed_booked,
                    by_status.get("unknown",0),show_occupancy,
                    len(booked_priced),face_value,len(booked_missing)))
+
+                # Preserve provider-reported ticket category face values independently
+                # of per-seat prices. Taxes and booking fees are not part of these values.
+                for category_index, category in enumerate(show.get("area_counts") or []):
+                    con.execute("""INSERT OR REPLACE INTO show_category_prices
+                      (run_id,platform,show_id,category_index,category_code,category_name,
+                       ticket_price,currency,available,total,availability)
+                      VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                      (run_id,platform,sid,category_index,
+                       category.get("code"),category.get("label"),
+                       category.get("price"),price.get("currency"),
+                       category.get("available"),category.get("total"),
+                       category.get("availability")))
 
                 for seat in seats:
                     label = seat.get("label") or f'{seat.get("row","")}{seat.get("number","")}'
