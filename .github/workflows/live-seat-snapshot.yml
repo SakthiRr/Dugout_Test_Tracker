@@ -1,6 +1,6 @@
 name: Live Seat Snapshot
 
-on:
+"on":
   workflow_dispatch:
     inputs:
       movie:
