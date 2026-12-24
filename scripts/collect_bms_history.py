@@ -502,6 +502,8 @@ def main():
         "seat_category_mappings":len(seat_category_mapping),
         "verified_seat_category_mappings":sum(1 for x in seat_category_mapping if x["mapping_status"]=="verified"),
         "verified_gross_by_venue_records":len(verified_gross_by_venue),
+        "unmatched_seat_category_mappings":sum(1 for x in seat_category_mapping if x["mapping_status"]!="verified"),
+        "gross_methodology":{"verified_report":"confirmed booked seats multiplied by uniquely matched positive category face value","legacy_estimated_face_value_inr":"per-seat price sum only; not verified gross","fees_excluded":["taxes","GST","convenience_fees","booking_charges"]},
         "occupancy_pct":round(100*totals["booked"]/(totals["booked"]+totals["available"]),2)
             if totals["booked"]+totals["available"] else None,
         "estimated_face_value_inr":round(totals["estimated_face_value"],2),
