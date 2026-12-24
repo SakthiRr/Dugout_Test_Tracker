@@ -62,6 +62,25 @@ def run_collector(args, date, detail):
         raise RuntimeError(f"SeatFinder returned ok=false for {date}: {payload.get('error')}")
     return payload
 
+def run_discovery(args):
+    """Discover all selling dates without making unnecessary seat-map requests."""
+    cmd = ["seatfinder", "shows", "--city", args.city, "--movie", args.movie,
+           "--date", "earliest", "--platform", args.platform, "--no-cache", "--json"]
+    print("DISCOVER:", " ".join(cmd), flush=True)
+    result = subprocess.run(cmd, text=True, capture_output=True, env=os.environ.copy())
+    if result.returncode != 0:
+        print(result.stdout[-3000:])
+        print(result.stderr[-3000:], file=sys.stderr)
+        raise RuntimeError(f"SeatFinder showtime discovery failed: exit {result.returncode}")
+    try:
+        payload = json.loads(result.stdout)
+    except Exception as exc:
+        print(result.stdout[:3000])
+        raise RuntimeError(f"Invalid discovery JSON: {exc}")
+    if not payload.get("ok"):
+        raise RuntimeError(f"SeatFinder discovery returned ok=false: {payload.get('error')}")
+    return payload
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--movie", required=True)
@@ -80,7 +99,7 @@ def main():
 
     requested = args.date.strip()
     if requested.lower() == "all":
-        discovery = run_collector(args, "earliest", "none")
+        discovery = run_discovery(args)
         dates = (discovery.get("data") or {}).get("show_dates") or []
         dates = sorted(set(str(x) for x in dates if x))
         if not dates:
