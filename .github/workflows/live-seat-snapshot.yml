@@ -165,6 +165,7 @@ jobs:
           PLATFORM: ${{ inputs.platform }}
           SEATFINDER_PROXY: socks5h://127.0.0.1:1056
           DUGOUT_BMS_DIAGNOSTICS_DIR: output/diagnostics
+          DUGOUT_BMS_DIAGNOSTICS_LIMIT: "1000"
         run: |
           mkdir -p output/snapshots output/discovery output/diagnostics data
           echo "Collector route: Cloudflare WARP SOCKS5"
