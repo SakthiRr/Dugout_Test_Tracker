@@ -88,7 +88,7 @@ def migrate_schema(con):
           SELECT ss.run_id,COALESCE(sh.platform,'unknown'),ss.show_id,
                  COALESCE(ss.area_code,'') || char(31) || COALESCE(ss.area_name,'') || char(31) ||
                  COALESCE(ss.row_label,'') || char(31) || COALESCE(ss.seat_number,'') || char(31) || ss.seat_label || char(31),
-                 ss.seat_label,ss.row_label,ss.seat_number,NULL,ss.status,ss.area_code,ss.area_name,ss.price,ss.seat_type
+                 ss.seat_label,ss.row_label,ss.seat_number,NULL,ss.status,ss.area_code,ss.area_name,NULL,ss.price,ss.seat_type
           FROM seat_snapshots_legacy ss LEFT JOIN show_snapshots_legacy sh
             ON sh.run_id=ss.run_id AND sh.show_id=ss.show_id""")
         con.execute("""INSERT OR IGNORE INTO seat_movements
