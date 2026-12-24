@@ -165,7 +165,7 @@ jobs:
               "raw_json_sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
           }
           Path("output/collection_summary.json").write_text(
-              json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           print("COLLECTION SUMMARY:", json.dumps(manifest, ensure_ascii=False))
@@ -186,7 +186,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dugout-live-seat-snapshot
-          path: output/live_seat_snapshot.json
+          path: output/*.json
           if-no-files-found: warn
           retention-days: 14
 
