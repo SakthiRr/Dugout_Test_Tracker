@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS show_category_prices (
   run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL,
   category_index INTEGER NOT NULL, category_code TEXT, category_name TEXT,
   ticket_price REAL, currency TEXT, available INTEGER, total INTEGER,
-  availability TEXT,
+  availability TEXT, source_ids TEXT, source_data TEXT,
   PRIMARY KEY (run_id, platform, show_id, category_index)
 );
 CREATE INDEX IF NOT EXISTS idx_category_show
@@ -102,6 +102,11 @@ def migrate_schema(con):
         con.executescript(DB_SCHEMA)
     else:
         con.executescript(DB_SCHEMA)
+    category_cols = {r[1] for r in con.execute("PRAGMA table_info(show_category_prices)")}
+    if "source_ids" not in category_cols:
+        con.execute("ALTER TABLE show_category_prices ADD COLUMN source_ids TEXT")
+    if "source_data" not in category_cols:
+        con.execute("ALTER TABLE show_category_prices ADD COLUMN source_data TEXT")
     con.commit()
 
 def call_seatfinder(command, args, date):
@@ -141,6 +146,72 @@ def normalize_venue(value):
     value = re.sub(r"\b(chennai|formerly|the|cinemas|cinema|multiplex|mall|a/c|rgb|laser|dolby|atmos|4k|3d|2k)\b", " ", value)
     value = re.sub(r"[^a-z0-9]+", " ", value)
     return " ".join(value.split())
+
+def normalize_category_name(value):
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", (value or "").lower()).split())
+
+EXPLICIT_CATEGORY_CODE_KEYS = ("areaCode","area_code","seatTypeCode","seat_type_code","categoryCode","category_code","seatCategoryCode","seat_category_code","code")
+
+def category_match_for_area(area_code, area_name, categories):
+    code=str(area_code or "").strip()
+    if code:
+        matches=[]
+        for c in categories:
+            ids=c.get("source_ids") or {}; raw=c.get("source_data") or {}
+            codes={str(c.get("code") or "").strip()}
+            codes.update(str(ids.get(k) or "").strip() for k in EXPLICIT_CATEGORY_CODE_KEYS)
+            codes.update(str(raw.get(k) or "").strip() for k in EXPLICIT_CATEGORY_CODE_KEYS)
+            if code in codes: matches.append(c)
+        if len(matches)==1: return matches[0],"explicit_area_code"
+        if len(matches)>1: return None,"ambiguous_area_code"
+    name=normalize_category_name(area_name)
+    if name:
+        matches=[c for c in categories if name==normalize_category_name(c.get("label") or "")]
+        if len(matches)==1: return matches[0],"exact_area_name"
+        if len(matches)>1: return None,"ambiguous_area_name"
+    return None,"no_verified_match"
+
+def build_category_reports(con, run_id):
+    catalog=[]; mappings=[]; venue_totals={}; by_show={}
+    rows=con.execute("""SELECT c.platform,c.show_id,s.venue_id,s.venue_name,s.show_date,s.starts_at,
+      c.category_index,c.category_code,c.category_name,c.ticket_price,c.currency,c.available,c.total,
+      c.availability,c.source_ids,c.source_data FROM show_category_prices c
+      JOIN show_snapshots s ON s.run_id=c.run_id AND s.platform=c.platform AND s.show_id=c.show_id
+      WHERE c.run_id=? ORDER BY c.platform,c.show_id,c.category_index""",(run_id,)).fetchall()
+    for r in rows:
+        platform,sid,vid,vname,day,starts,idx,code,name,price,currency,avail,total,availability,ids,data=r
+        cat={"category_index":idx,"code":code or "","label":name or "","price":price,"currency":currency,
+             "available":avail,"total":total,"availability":availability,
+             "source_ids":json.loads(ids or "{}"),"source_data":json.loads(data or "{}")}
+        catalog.append({"platform":platform,"show_id":sid,"venue_id":vid,"venue_name":vname,
+                        "show_date":day,"starts_at":starts,**cat})
+        by_show.setdefault((platform,sid),[]).append(cat)
+    info={(r[0],r[1]):(r[2],r[3],r[4]) for r in con.execute(
+      "SELECT platform,show_id,venue_id,venue_name,show_date FROM show_snapshots WHERE run_id=?",(run_id,))}
+    seats=con.execute("""SELECT platform,show_id,seat_label,status,area_code,area_name
+      FROM seat_snapshots WHERE run_id=? ORDER BY platform,show_id,seat_label""",(run_id,)).fetchall()
+    for platform,sid,label,status,area_code,area_name in seats:
+        cat,reason=category_match_for_area(area_code,area_name,by_show.get((platform,sid),[]))
+        valid=bool(cat and isinstance(cat.get("price"),(int,float)) and cat["price"]>0)
+        vid,vname,day=info.get((platform,sid),(None,None,None))
+        mappings.append({"platform":platform,"show_id":sid,"venue_id":vid,"venue_name":vname,
+          "show_date":day,"seat_label":label,"seat_status":status,"seat_area_code":area_code,
+          "seat_area_name":area_name,"mapping_status":"verified" if valid else "unmatched",
+          "match_method":reason,"category_code":cat.get("code") if cat else None,
+          "category_name":cat.get("label") if cat else None,
+          "ticket_face_value":cat.get("price") if valid else None})
+        if valid and status=="booked":
+            key=(platform,vid,vname)
+            x=venue_totals.setdefault(key,{"platform":platform,"venue_id":vid,"venue_name":vname,
+              "verified_booked_seats":0,"verified_face_value":0.0})
+            x["verified_booked_seats"]+=1; x["verified_face_value"]+=float(cat["price"])
+    gross=[]
+    for x in venue_totals.values():
+        x["verified_face_value"]=round(x["verified_face_value"],2)
+        x["basis"]="confirmed_booked_seats_x_verified_category_face_value"
+        x["excludes"]=["taxes","GST","convenience_fees","booking_charges"]
+        gross.append(x)
+    return catalog,mappings,sorted(gross,key=lambda x:(x["platform"],x["venue_name"] or ""))
 
 def build_platform_breakdown(con, run_id):
     result = {}
@@ -339,13 +410,15 @@ def main():
                 for category_index, category in enumerate(show.get("area_counts") or []):
                     con.execute("""INSERT OR REPLACE INTO show_category_prices
                       (run_id,platform,show_id,category_index,category_code,category_name,
-                       ticket_price,currency,available,total,availability)
-                      VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                       ticket_price,currency,available,total,availability,source_ids,source_data)
+                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                       (run_id,platform,sid,category_index,
                        category.get("code"),category.get("label"),
                        category.get("price"),price.get("currency"),
                        category.get("available"),category.get("total"),
-                       category.get("availability")))
+                       category.get("availability"),
+                       json.dumps(category.get("source_ids") or {},ensure_ascii=False),
+                       json.dumps(category.get("source_data") or {},ensure_ascii=False)))
 
                 for seat in seats:
                     label = seat.get("label") or f'{seat.get("row","")}{seat.get("number","")}'
@@ -402,7 +475,11 @@ def main():
         "seat_snapshots":con.execute("SELECT COUNT(*) FROM seat_snapshots").fetchone()[0],
         "seat_movements":con.execute("SELECT COUNT(*) FROM seat_movements").fetchone()[0]
     }
+    category_catalog, seat_category_mapping, verified_gross_by_venue = build_category_reports(con, run_id)
     con.close()
+    (out/"category_catalog.json").write_text(json.dumps(category_catalog,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (out/"seat_category_mapping.json").write_text(json.dumps(seat_category_mapping,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (out/"verified_gross_by_venue.json").write_text(json.dumps(verified_gross_by_venue,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
     missing_total = sum(len(x.get("missing_seat_maps",[])) for x in date_results)
     summary = {
@@ -421,6 +498,10 @@ def main():
         **totals,
         "platform_breakdown":platform_breakdown,
         "cross_platform_venue_alias_candidates":venue_alias_candidates,
+        "category_catalog_records":len(category_catalog),
+        "seat_category_mappings":len(seat_category_mapping),
+        "verified_seat_category_mappings":sum(1 for x in seat_category_mapping if x["mapping_status"]=="verified"),
+        "verified_gross_by_venue_records":len(verified_gross_by_venue),
         "occupancy_pct":round(100*totals["booked"]/(totals["booked"]+totals["available"]),2)
             if totals["booked"]+totals["available"] else None,
         "estimated_face_value_inr":round(totals["estimated_face_value"],2),
