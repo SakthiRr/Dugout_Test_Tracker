@@ -75,7 +75,8 @@ def _dugout_diag_write(filename: str, record: dict[str, Any]) -> None:
         count = sum(1 for _ in target.open("r", encoding="utf-8")) if target.exists() else 0
     except OSError:
         count = 0
-    if count >= 100:
+    limit = int(_dugout_os.environ.get("DUGOUT_BMS_DIAGNOSTICS_LIMIT", "100"))
+    if count >= limit:
         return
     with target.open("a", encoding="utf-8") as handle:
         handle.write(_dugout_json.dumps(record, ensure_ascii=False, default=str) + "\n")
