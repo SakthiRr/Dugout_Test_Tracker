@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from collect_bms_history import migrate_schema
+from collect_bms_history import migrate_schema, category_match_for_area
 
 
 LEGACY_SCHEMA = """
@@ -93,6 +93,58 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
             self.assertEqual(seat[0], "bms")
             self.assertEqual(movement[0], "bms")
             self.assertEqual(con.execute("SELECT COUNT(*) FROM seat_snapshots").fetchone()[0], 1)
+            con.close()
+
+
+    def test_category_mapping_requires_unique_exact_evidence(self):
+        categories = [
+            {"code":"G1","label":"GOLD","price":200.0,"source_ids":{},"source_data":{}},
+            {"code":"S1","label":"SILVER","price":150.0,"source_ids":{},"source_data":{}},
+        ]
+        match, method = category_match_for_area("G1", "Unrelated", categories)
+        self.assertEqual(match["label"], "GOLD")
+        self.assertEqual(method, "explicit_area_code")
+        match, method = category_match_for_area(None, "silver", categories)
+        self.assertEqual(match["label"], "SILVER")
+        self.assertEqual(method, "exact_area_name")
+        match, method = category_match_for_area(None, "Gold Premium", categories)
+        self.assertIsNone(match)
+        self.assertEqual(method, "no_verified_match")
+
+    def test_category_mapping_rejects_ambiguous_names_and_codes(self):
+        categories = [
+            {"code":"X","label":"GOLD","price":200.0,"source_ids":{},"source_data":{}},
+            {"code":"X","label":"GOLD","price":220.0,"source_ids":{},"source_data":{}},
+        ]
+        match, method = category_match_for_area("X", "GOLD", categories)
+        self.assertIsNone(match)
+        self.assertEqual(method, "ambiguous_area_code")
+
+    def test_category_evidence_columns_migrate_existing_database(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            con = sqlite3.connect(Path(tmp) / "old_categories.db")
+            con.executescript("""
+              CREATE TABLE collection_runs(run_id TEXT PRIMARY KEY,captured_at TEXT NOT NULL);
+              CREATE TABLE show_snapshots(run_id TEXT NOT NULL,show_id TEXT NOT NULL,show_date TEXT NOT NULL,
+                platform TEXT,venue_id TEXT,venue_name TEXT,screen TEXT,starts_at TEXT,language TEXT,format TEXT,
+                min_price REAL,max_price REAL,currency TEXT,total INTEGER,available INTEGER,booked INTEGER,
+                unknown INTEGER,occupancy_pct REAL,priced_booked_seats INTEGER,estimated_face_value REAL,
+                missing_booked_prices INTEGER,PRIMARY KEY(run_id,platform,show_id));
+              CREATE TABLE seat_snapshots(run_id TEXT NOT NULL,platform TEXT NOT NULL,show_id TEXT NOT NULL,
+                seat_label TEXT NOT NULL,row_label TEXT,seat_number TEXT,status TEXT,area_code TEXT,area_name TEXT,
+                price REAL,seat_type TEXT,PRIMARY KEY(run_id,platform,show_id,seat_label));
+              CREATE TABLE seat_movements(run_id TEXT NOT NULL,platform TEXT NOT NULL,show_id TEXT NOT NULL,
+                seat_label TEXT NOT NULL,previous_status TEXT,current_status TEXT,movement TEXT,
+                PRIMARY KEY(run_id,platform,show_id,seat_label));
+              CREATE TABLE show_category_prices(run_id TEXT NOT NULL,platform TEXT NOT NULL,show_id TEXT NOT NULL,
+                category_index INTEGER NOT NULL,category_code TEXT,category_name TEXT,ticket_price REAL,
+                currency TEXT,available INTEGER,total INTEGER,availability TEXT,
+                PRIMARY KEY(run_id,platform,show_id,category_index));
+            """)
+            migrate_schema(con)
+            cols = {r[1] for r in con.execute("PRAGMA table_info(show_category_prices)")}
+            self.assertIn("source_ids", cols)
+            self.assertIn("source_data", cols)
             con.close()
 
 if __name__ == "__main__":
