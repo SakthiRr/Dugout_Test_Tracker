@@ -14,7 +14,7 @@ The **Live Seat Snapshot** workflow now starts a temporary WARP SOCKS5 proxy and
 
 1. Open the [Live Seat Snapshot workflow](https://github.com/SakthiRr/Dugout_Test_Tracker/actions/workflows/live-seat-snapshot.yml).
 2. Tap **Run workflow**.
-3. Default test: **Avengers: Doomsday · Chennai · earliest available date · BookMyShow · up to 3 shows**.
+3. Default collection: **Avengers: Doomsday · Chennai · earliest available date · BookMyShow · all matching shows**.
 4. Start the workflow, then open the completed run.
 5. Inspect the job log and download the `dugout-live-seat-snapshot` artifact.
 
