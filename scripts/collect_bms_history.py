@@ -294,6 +294,9 @@ def main():
                 price = show.get("price") or {}
                 show_day = (show.get("starts_at") or show_date)[:10]
                 platform = show.get("platform") or args.platform
+                show_occupancy = round(
+                    100 * confirmed_booked / (confirmed_booked + int(summary.get("available", 0) or 0)), 2
+                ) if confirmed_booked + int(summary.get("available", 0) or 0) else None
                 con.execute("""INSERT OR REPLACE INTO show_snapshots
                   (run_id,show_id,show_date,platform,venue_id,venue_name,screen,starts_at,
                    language,format,min_price,max_price,currency,total,available,booked,
@@ -304,7 +307,7 @@ def main():
                    venue.get("screen"),show.get("starts_at"),show.get("language"),
                    show.get("format"),price.get("min"),price.get("max"),price.get("currency"),
                    summary.get("total"),summary.get("available"),confirmed_booked,
-                   by_status.get("unknown",0),summary.get("occupancy_pct"),
+                   by_status.get("unknown",0),show_occupancy,
                    len(booked_priced),face_value,len(booked_missing)))
 
                 for seat in seats:
