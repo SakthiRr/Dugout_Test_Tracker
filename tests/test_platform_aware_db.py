@@ -135,6 +135,30 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
         self.assertIsNone(match)
         self.assertEqual(method, "ambiguous_bms_3d_suffix")
 
+    def test_bms_3d_category_prefix_matches_only_when_show_format_confirms_3d(self):
+        categories = [
+            {"code":"","label":"3D EXECUTIVE","price":223.8,"source_ids":{},"source_data":{}},
+            {"code":"","label":"3D SPECIAL","price":94.35,"source_ids":{},"source_data":{}},
+        ]
+        match, method = category_match_for_area(
+            "0000000001", "EXECUTIVE", categories, "bms", "Tamil • 3D"
+        )
+        self.assertEqual(match["label"], "3D EXECUTIVE")
+        self.assertEqual(method, "bms_3d_prefix_area_name")
+        match, method = category_match_for_area(
+            "0000000001", "EXECUTIVE", categories, "bms", "Tamil • 2D"
+        )
+        self.assertIsNone(match)
+        self.assertEqual(method, "no_verified_match")
+        duplicate = categories + [
+            {"code":"","label":"3D EXECUTIVE","price":250.0,"source_ids":{},"source_data":{}}
+        ]
+        match, method = category_match_for_area(
+            "0000000001", "EXECUTIVE", duplicate, "bms", "Tamil • 3D"
+        )
+        self.assertIsNone(match)
+        self.assertEqual(method, "ambiguous_bms_3d_prefix")
+
     def test_category_mapping_rejects_ambiguous_names_and_codes(self):
         categories = [
             {"code":"X","label":"GOLD","price":200.0,"source_ids":{},"source_data":{}},
