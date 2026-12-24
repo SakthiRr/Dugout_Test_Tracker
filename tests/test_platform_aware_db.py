@@ -49,6 +49,12 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
                     VALUES('r1',?,'same-id','A1','booked')""", (platform,))
             self.assertEqual(con.execute("SELECT COUNT(*) FROM show_snapshots").fetchone()[0], 2)
             self.assertEqual(con.execute("SELECT COUNT(*) FROM seat_snapshots").fetchone()[0], 2)
+            con.execute("""INSERT INTO show_category_prices
+                (run_id,platform,show_id,category_index,category_name,ticket_price)
+                VALUES('r1','bms','same-id',0,'GOLD',180.0)""")
+            row = con.execute("""SELECT category_name,ticket_price FROM show_category_prices
+                WHERE run_id='r1' AND platform='bms' AND show_id='same-id'""").fetchone()
+            self.assertEqual(row, ("GOLD", 180.0))
             con.close()
 
 
