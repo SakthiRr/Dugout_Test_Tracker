@@ -24,7 +24,7 @@ The workflow runs on Python 3.12 and allows up to 6 hours for a full-city collec
 
 The WARP connectivity test proves access to the BMS movie page and showtimes endpoint, but it does **not** prove that the individual BMS seat-layout endpoint works through WARP. The updated workflow has now successfully captured three real BMS seat maps through WARP. The collector discovers available dates, inventories showtimes for each date, then requests full seat maps with `--all`. It compares discovered show IDs against seat-map show IDs, records warnings and missing maps, and preserves partial data for diagnosis. This broader run still needs to be executed and verified. Coverage means all matching showtimes returned by the selected providers, not a guarantee that every Chennai cinema is indexed by BMS or District.
 
-Seatfinder reports statuses such as available, accessible, booked, held and unknown. Blocked-seat classification and actual ticket sales must be validated separately before calculating occupancy or gross. The artifact contains the raw `live_seat_snapshot.json` plus `collection_summary.json` with the source timestamp, show counts, seat totals and raw-file SHA-256. A successful GitHub Actions job alone does not prove that every cinema or show was collected; compare returned show counts and warnings before treating coverage as complete.
+Seatfinder reports statuses such as available, accessible, booked, held and unknown. Confirmed booked counts use the `booked` status only; `held` remains separate and is not treated as a confirmed sale. The face-value estimate uses priced booked seats only and excludes convenience fees, taxes, discounts and seats without an individual price. Blocked-seat classification and actual ticket sales must be validated separately before calculating occupancy or gross. The artifact contains the raw `live_seat_snapshot.json` plus `collection_summary.json` with the source timestamp, show counts, seat totals and raw-file SHA-256. A successful GitHub Actions job alone does not prove that every cinema or show was collected; compare returned show counts and warnings before treating coverage as complete.
 
 
 ## Multi-date BMS seat history
@@ -38,11 +38,11 @@ The workflow runs the existing read-only SeatFinder collector through the tested
 
 ### Historical database
 
-Successful runs update `data/tracker.sqlite3` and commit it to the repository. Tables:
+Successful runs restore and update `data/tracker.sqlite3`, then persist the compressed database as the `tracker-db-latest` GitHub Release asset. The database is no longer committed to Git history because it grows beyond GitHub's single-file limit. The workflow also keeps a 90-day run artifact for raw snapshots and audit summaries. Tables:
 - `collection_runs`: capture time and query metadata.
-- `show_snapshots`: per-session venue, start time, format, category price range, capacity, available/booked counts, occupancy and priced-booked-seat estimate.
-- `seat_snapshots`: per-seat row, label, status, category and price.
-- `seat_movements`: changes against the previous stored capture for the same show and seat (newly booked, reopened/reversed, or other status change).
+- `show_snapshots`: per-session venue, start time, format, category price range, capacity, available and confirmed-booked counts, occupancy and priced-booked-seat estimate. Its key includes the source platform so BMS and District IDs cannot overwrite each other.
+- `seat_snapshots`: per-seat row, label, status, category and price, keyed by platform + show + seat.
+- `seat_movements`: changes against the previous stored capture for the same platform, show and seat (newly booked, reopened/reversed, or other status change).
 
 The face-value estimate sums prices only for booked seats where SeatFinder supplied an individual seat price. It excludes convenience fees, taxes, discounts and missing prices; it is not reported as confirmed gross. Unknown seats remain separate and are not counted as booked.
 
