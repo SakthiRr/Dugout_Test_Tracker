@@ -169,10 +169,10 @@ def category_match_for_area(area_code, area_name, categories, platform="", show_
         matches=[c for c in categories if name==normalize_category_name(c.get("label") or "")]
         if len(matches)==1: return matches[0],"exact_area_name"
         if len(matches)>1: return None,"ambiguous_area_name"
-        # BMS seatType can append the projection format to the seating tier
-        # (e.g. DIAMOND 3D), while the encrypted seat layout names the tier
-        # alone (DIAMOND). Allow only the observed trailing 3D token, and
-        # only when this show itself is explicitly identified as 3D.
+        # BMS seatType can add the projection marker before or after the
+        # seating tier (e.g. 3D EXECUTIVE / DIAMOND 3D), while the encrypted
+        # seat layout names the tier alone. Allow only these exact one-token
+        # variants, only for a 3D show, and only when the match is unique.
         if platform == "bms" and re.search(r"\b3d\b", show_format or "", re.I):
             format_matches=[
                 c for c in categories
