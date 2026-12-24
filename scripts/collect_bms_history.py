@@ -28,10 +28,10 @@ CREATE TABLE IF NOT EXISTS show_snapshots (
   PRIMARY KEY (run_id, platform, show_id)
 );
 CREATE TABLE IF NOT EXISTS seat_snapshots (
-  run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_label TEXT NOT NULL,
-  row_label TEXT, seat_number TEXT, status TEXT, area_code TEXT, area_name TEXT,
+  run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_key TEXT NOT NULL,
+  seat_label TEXT NOT NULL, row_label TEXT, seat_number TEXT, status TEXT, area_code TEXT, area_name TEXT,
   price REAL, seat_type TEXT,
-  PRIMARY KEY (run_id, platform, show_id, seat_label)
+  PRIMARY KEY (run_id, platform, show_id, seat_key)
 );
 CREATE TABLE IF NOT EXISTS show_category_prices (
   run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL,
@@ -43,13 +43,13 @@ CREATE TABLE IF NOT EXISTS show_category_prices (
 CREATE INDEX IF NOT EXISTS idx_category_show
   ON show_category_prices(run_id, platform, show_id);
 CREATE TABLE IF NOT EXISTS seat_movements (
-  run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_label TEXT NOT NULL,
-  previous_status TEXT, current_status TEXT, movement TEXT,
-  PRIMARY KEY (run_id, platform, show_id, seat_label)
+  run_id TEXT NOT NULL, platform TEXT NOT NULL, show_id TEXT NOT NULL, seat_key TEXT NOT NULL,
+  seat_label TEXT NOT NULL, previous_status TEXT, current_status TEXT, movement TEXT,
+  PRIMARY KEY (run_id, platform, show_id, seat_key)
 );
 CREATE INDEX IF NOT EXISTS idx_show_date ON show_snapshots(show_date);
 CREATE INDEX IF NOT EXISTS idx_show_id ON show_snapshots(platform, show_id);
-CREATE INDEX IF NOT EXISTS idx_seat_show ON seat_snapshots(platform, show_id, seat_label);
+CREATE INDEX IF NOT EXISTS idx_seat_show ON seat_snapshots(platform, show_id, seat_key);
 """
 
 def migrate_schema(con):
@@ -67,10 +67,10 @@ def migrate_schema(con):
         "platform" not in cols or pk != ["run_id", "platform", "show_id"]
     )
     needs_migration = needs_migration or (bool(seat_cols) and (
-        "platform" not in seat_cols or seat_pk != ["run_id", "platform", "show_id", "seat_label"]
+        "platform" not in seat_cols or "seat_key" not in seat_cols or seat_pk != ["run_id", "platform", "show_id", "seat_key"]
     ))
     needs_migration = needs_migration or (bool(movement_cols) and (
-        "platform" not in movement_cols or movement_pk != ["run_id", "platform", "show_id", "seat_label"]
+        "platform" not in movement_cols or "seat_key" not in movement_cols or movement_pk != ["run_id", "platform", "show_id", "seat_key"]
     ))
     if needs_migration:
         con.executescript("""
@@ -85,12 +85,15 @@ def migrate_schema(con):
                  booked,unknown,occupancy_pct,priced_booked_seats,estimated_face_value,
                  missing_booked_prices FROM show_snapshots_legacy""")
         con.execute("""INSERT OR IGNORE INTO seat_snapshots
-          SELECT ss.run_id,COALESCE(sh.platform,'unknown'),ss.show_id,ss.seat_label,
-                 ss.row_label,ss.seat_number,ss.status,ss.area_code,ss.area_name,ss.price,ss.seat_type
+          SELECT ss.run_id,COALESCE(sh.platform,'unknown'),ss.show_id,
+                 COALESCE(ss.area_code,'') || char(31) || COALESCE(ss.area_name,'') || char(31) ||
+                 COALESCE(ss.row_label,'') || char(31) || COALESCE(ss.seat_number,'') || char(31) || ss.seat_label,
+                 ss.seat_label,ss.row_label,ss.seat_number,ss.status,ss.area_code,ss.area_name,ss.price,ss.seat_type
           FROM seat_snapshots_legacy ss LEFT JOIN show_snapshots_legacy sh
             ON sh.run_id=ss.run_id AND sh.show_id=ss.show_id""")
         con.execute("""INSERT OR IGNORE INTO seat_movements
-          SELECT sm.run_id,COALESCE(sh.platform,'unknown'),sm.show_id,sm.seat_label,
+          SELECT sm.run_id,COALESCE(sh.platform,'unknown'),sm.show_id,
+                 'legacy' || char(31) || sm.seat_label,sm.seat_label,
                  sm.previous_status,sm.current_status,sm.movement
           FROM seat_movements_legacy sm LEFT JOIN show_snapshots_legacy sh
             ON sh.run_id=sm.run_id AND sh.show_id=sm.show_id""")
@@ -131,6 +134,18 @@ def call_seatfinder(command, args, date):
             f"error={payload.get('error')}"
         )
     return payload
+
+def build_seat_key(seat):
+    """Stable identity for a seat even when labels repeat across seating areas."""
+    parts = (
+        str(seat.get("area_code") or ""),
+        str(seat.get("area_name") or ""),
+        str(seat.get("row") or ""),
+        str(seat.get("number") or ""),
+        str(seat.get("label") or ""),
+    )
+    return chr(31).join(parts)
+
 
 def safe_name(value):
     return "".join(c if c.isalnum() or c in "-_" else "_" for c in value)
@@ -210,16 +225,16 @@ def build_category_reports(con, run_id):
         by_show.setdefault((platform,sid),[]).append(cat)
     info={(r[0],r[1]):(r[2],r[3],r[4],r[5]) for r in con.execute(
       "SELECT platform,show_id,venue_id,venue_name,show_date,format FROM show_snapshots WHERE run_id=?",(run_id,))}
-    seats=con.execute("""SELECT platform,show_id,seat_label,status,area_code,area_name
-      FROM seat_snapshots WHERE run_id=? ORDER BY platform,show_id,seat_label""",(run_id,)).fetchall()
-    for platform,sid,label,status,area_code,area_name in seats:
+    seats=con.execute("""SELECT platform,show_id,seat_key,seat_label,status,area_code,area_name
+      FROM seat_snapshots WHERE run_id=? ORDER BY platform,show_id,seat_key""",(run_id,)).fetchall()
+    for platform,sid,seat_key,label,status,area_code,area_name in seats:
         vid,vname,day,show_format=info.get((platform,sid),(None,None,None,""))
         cat,reason=category_match_for_area(
             area_code,area_name,by_show.get((platform,sid),[]),platform,show_format
         )
         valid=bool(cat and isinstance(cat.get("price"),(int,float)) and cat["price"]>0)
         mappings.append({"platform":platform,"show_id":sid,"venue_id":vid,"venue_name":vname,
-          "show_date":day,"seat_label":label,"seat_status":status,"seat_area_code":area_code,
+          "show_date":day,"seat_key":seat_key,"seat_label":label,"seat_status":status,"seat_area_code":area_code,
           "seat_area_name":area_name,"mapping_status":"verified" if valid else "unmatched",
           "match_method":reason,"category_code":cat.get("code") if cat else None,
           "category_name":cat.get("label") if cat else None,
@@ -447,11 +462,12 @@ def main():
                 for seat in seats:
                     label = seat.get("label") or f'{seat.get("row","")}{seat.get("number","")}'
                     status = seat.get("status") or "unknown"
+                    seat_key = build_seat_key(seat)
                     previous = con.execute("""SELECT ss.status FROM seat_snapshots ss
                       JOIN collection_runs cr ON cr.run_id=ss.run_id
-                      WHERE ss.platform=? AND ss.show_id=? AND ss.seat_label=? AND cr.captured_at < ?
+                      WHERE ss.platform=? AND ss.show_id=? AND ss.seat_key=? AND cr.captured_at < ?
                       ORDER BY cr.captured_at DESC LIMIT 1""",
-                      (platform,sid,label,captured_at)).fetchone()
+                      (platform,sid,seat_key,captured_at)).fetchone()
                     movement = None
                     if previous and previous[0] != status:
                         if previous[0] != "booked" and status == "booked":
@@ -461,15 +477,15 @@ def main():
                         else:
                             movement = "status_changed"
                     con.execute("""INSERT OR REPLACE INTO seat_snapshots
-                      (run_id,platform,show_id,seat_label,row_label,seat_number,status,area_code,
-                       area_name,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                      (run_id,platform,sid,label,seat.get("row"),seat.get("number"),status,
+                      (run_id,platform,show_id,seat_key,seat_label,row_label,seat_number,status,area_code,
+                       area_name,price,seat_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      (run_id,platform,sid,seat_key,label,seat.get("row"),seat.get("number"),status,
                        seat.get("area_code"),seat.get("area_name"),seat.get("price"),seat.get("seat_type")))
                     if movement:
                         con.execute("""INSERT OR REPLACE INTO seat_movements
-                          (run_id,platform,show_id,seat_label,previous_status,current_status,movement)
-                          VALUES(?,?,?,?,?,?,?)""",
-                          (run_id,platform,sid,label,previous[0],status,movement))
+                          (run_id,platform,show_id,seat_key,seat_label,previous_status,current_status,movement)
+                          VALUES(?,?,?,?,?,?,?,?)""",
+                          (run_id,platform,sid,seat_key,label,previous[0],status,movement))
 
             if result["missing_seat_maps"]:
                 result["error"] = "Some discovered showtimes did not return seat maps."
