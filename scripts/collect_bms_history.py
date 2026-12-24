@@ -152,7 +152,7 @@ def normalize_category_name(value):
 
 EXPLICIT_CATEGORY_CODE_KEYS = ("areaCode","area_code","seatTypeCode","seat_type_code","categoryCode","category_code","seatCategoryCode","seat_category_code","code")
 
-def category_match_for_area(area_code, area_name, categories):
+def category_match_for_area(area_code, area_name, categories, platform="", show_format=""):
     code=str(area_code or "").strip()
     if code:
         matches=[]
@@ -169,6 +169,18 @@ def category_match_for_area(area_code, area_name, categories):
         matches=[c for c in categories if name==normalize_category_name(c.get("label") or "")]
         if len(matches)==1: return matches[0],"exact_area_name"
         if len(matches)>1: return None,"ambiguous_area_name"
+        # BMS seatType can append the projection format to the seating tier
+        # (e.g. DIAMOND 3D), while the encrypted seat layout names the tier
+        # alone (DIAMOND). Allow only the observed trailing 3D token, and
+        # only when this show itself is explicitly identified as 3D.
+        if platform == "bms" and re.search(r"\\b3d\\b", show_format or "", re.I):
+            format_matches=[
+                c for c in categories
+                if re.sub(r"\\s+3d\\s*$", "", normalize_category_name(c.get("label") or "")) == name
+                and normalize_category_name(c.get("label") or "").endswith(" 3d")
+            ]
+            if len(format_matches)==1: return format_matches[0],"bms_3d_suffix_area_name"
+            if len(format_matches)>1: return None,"ambiguous_bms_3d_suffix"
     return None,"no_verified_match"
 
 def build_category_reports(con, run_id):
@@ -186,14 +198,16 @@ def build_category_reports(con, run_id):
         catalog.append({"platform":platform,"show_id":sid,"venue_id":vid,"venue_name":vname,
                         "show_date":day,"starts_at":starts,**cat})
         by_show.setdefault((platform,sid),[]).append(cat)
-    info={(r[0],r[1]):(r[2],r[3],r[4]) for r in con.execute(
-      "SELECT platform,show_id,venue_id,venue_name,show_date FROM show_snapshots WHERE run_id=?",(run_id,))}
+    info={(r[0],r[1]):(r[2],r[3],r[4],r[5]) for r in con.execute(
+      "SELECT platform,show_id,venue_id,venue_name,show_date,format FROM show_snapshots WHERE run_id=?",(run_id,))}
     seats=con.execute("""SELECT platform,show_id,seat_label,status,area_code,area_name
       FROM seat_snapshots WHERE run_id=? ORDER BY platform,show_id,seat_label""",(run_id,)).fetchall()
     for platform,sid,label,status,area_code,area_name in seats:
-        cat,reason=category_match_for_area(area_code,area_name,by_show.get((platform,sid),[]))
+        vid,vname,day,show_format=info.get((platform,sid),(None,None,None,""))
+        cat,reason=category_match_for_area(
+            area_code,area_name,by_show.get((platform,sid),[]),platform,show_format
+        )
         valid=bool(cat and isinstance(cat.get("price"),(int,float)) and cat["price"]>0)
-        vid,vname,day=info.get((platform,sid),(None,None,None))
         mappings.append({"platform":platform,"show_id":sid,"venue_id":vid,"venue_name":vname,
           "show_date":day,"seat_label":label,"seat_status":status,"seat_area_code":area_code,
           "seat_area_name":area_name,"mapping_status":"verified" if valid else "unmatched",
