@@ -25,3 +25,27 @@ The workflow runs on Python 3.12 and allows up to 90 minutes for a full-city col
 The WARP connectivity test proves access to the BMS movie page and showtimes endpoint, but it does **not** prove that the individual BMS seat-layout endpoint works through WARP. The updated workflow has now successfully captured three real BMS seat maps through WARP. The next run removes the three-show cap and tests all matching shows returned by SeatFinder for the selected city/date. This broader run still needs to be executed and verified.
 
 Seatfinder reports statuses such as available, accessible, booked, held and unknown. Blocked-seat classification and actual ticket sales must be validated separately before calculating occupancy or gross. The artifact contains the raw `live_seat_snapshot.json` plus `collection_summary.json` with the source timestamp, show counts, seat totals and raw-file SHA-256. A successful GitHub Actions job alone does not prove that every cinema or show was collected; compare returned show counts and warnings before treating coverage as complete.
+
+
+## Multi-date BMS seat history
+
+The **Live Seat Snapshot** workflow now accepts:
+- `all` (default): discovers the movie's available dates, then collects every returned date separately.
+- `earliest`: collects only the earliest discovered date.
+- `YYYY-MM-DD`: collects only that exact date.
+
+The workflow runs the existing read-only SeatFinder collector through the tested WARP SOCKS5 route. It saves one raw JSON file per date under `output/snapshots/`, plus `output/history_summary.json`.
+
+### Historical database
+
+Successful runs update `data/tracker.sqlite3` and commit it to the repository. Tables:
+- `collection_runs`: capture time and query metadata.
+- `show_snapshots`: per-session venue, start time, format, category price range, capacity, available/booked counts, occupancy and priced-booked-seat estimate.
+- `seat_snapshots`: per-seat row, label, status, category and price.
+- `seat_movements`: changes against the previous stored capture for the same show and seat (newly booked, reopened/reversed, or other status change).
+
+The face-value estimate sums prices only for booked seats where SeatFinder supplied an individual seat price. It excludes convenience fees, taxes, discounts and missing prices; it is not reported as confirmed gross. Unknown seats remain separate and are not counted as booked.
+
+The first run creates the database but cannot calculate historical movement. Later successful captures of the same show IDs can compare seat states. A full `all` collection can take substantially longer than a one-date run; the workflow has a 90-minute limit. The discovered date list is the source's returned schedule, not a guarantee of all dates or all cinemas. Artifacts are retained for 90 days; the SQLite history is persisted in Git.
+
+Do not interpret seat status changes as confirmed ticket sales: seats may be held, released, or changed by the source. Blocked-seat classification and confirmed ticket/gross reporting remain separate future work.
