@@ -44,9 +44,11 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
                 con.execute("""INSERT INTO show_snapshots
                     (run_id,show_id,show_date,platform) VALUES('r1','same-id','2026-12-24',?)""",
                     (platform,))
+                seat = {"area_code":"", "area_name":"", "row":"A", "number":"1", "label":"A1"}
+                seat_key = build_seat_key(seat)
                 con.execute("""INSERT INTO seat_snapshots
-                    (run_id,platform,show_id,seat_label,status)
-                    VALUES('r1',?,'same-id','A1','booked')""", (platform,))
+                    (run_id,platform,show_id,seat_key,seat_label,row_label,seat_number,status)
+                    VALUES('r1',?,'same-id',?,'A1','A','1','booked')""", (platform, seat_key))
             self.assertEqual(con.execute("SELECT COUNT(*) FROM show_snapshots").fetchone()[0], 2)
             self.assertEqual(con.execute("SELECT COUNT(*) FROM seat_snapshots").fetchone()[0], 2)
             con.execute("""INSERT INTO show_category_prices
