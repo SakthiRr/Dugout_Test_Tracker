@@ -125,6 +125,7 @@ def main():
                 json.dumps(show_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
             discovered_shows = ((show_payload.get("data") or {}).get("shows") or [])
+            show_warnings = show_payload.get("warnings") or (show_payload.get("data") or {}).get("warnings") or []
             discovered_ids = {s.get("show_id") for s in discovered_shows if s.get("show_id")}
             result["showtimes_discovered"] = len(discovered_shows)
             totals["showtimes_discovered"] += len(discovered_shows)
@@ -139,7 +140,7 @@ def main():
             result["seat_maps_returned"] = len(shows)
             result["missing_seat_maps"] = sorted(discovered_ids - returned_ids)
             result["unmatched_seat_maps"] = sorted(returned_ids - discovered_ids) if discovered_ids else []
-            warnings = payload.get("warnings") or data.get("warnings") or []
+            warnings = show_warnings + (payload.get("warnings") or data.get("warnings") or [])
             result["warnings"] = warnings
             result["warning_count"] = len(warnings)
             totals["shows_returned"] += len(shows)
