@@ -181,6 +181,16 @@ def category_match_for_area(area_code, area_name, categories, platform="", show_
             ]
             if len(format_matches)==1: return format_matches[0],"bms_3d_suffix_area_name"
             if len(format_matches)>1: return None,"ambiguous_bms_3d_suffix"
+            # Some BMS venues put the projection marker before the tier
+            # (e.g. "3D EXECUTIVE"), while the seat layout exposes only
+            # "EXECUTIVE". Require a 3D show and one exact remainder match.
+            prefix_matches=[
+                c for c in categories
+                if normalize_category_name(c.get("label") or "").startswith("3d ")
+                and normalize_category_name(c.get("label") or "")[3:] == name
+            ]
+            if len(prefix_matches)==1: return prefix_matches[0],"bms_3d_prefix_area_name"
+            if len(prefix_matches)>1: return None,"ambiguous_bms_3d_prefix"
     return None,"no_verified_match"
 
 def build_category_reports(con, run_id):
