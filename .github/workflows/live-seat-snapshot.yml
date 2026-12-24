@@ -93,30 +93,123 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Start temporary Cloudflare WARP SOCKS5 route
-        timeout-minutes: 5
+        timeout-minutes: 6
         run: |
+          set -Eeuo pipefail
           mkdir -p warp-test
           cd warp-test
-          wgcf register --accept-tos
-          wgcf generate
+
+          echo "Registering temporary WARP device..."
+          timeout 60s wgcf register --accept-tos
+          timeout 30s wgcf generate
           test -s wgcf-profile.conf
+
           cat > wireproxy.conf <<EOF
           WGConfig = $PWD/wgcf-profile.conf
           [Socks5]
           BindAddress = 127.0.0.1:1056
           EOF
+
           wireproxy -c wireproxy.conf > wireproxy.log 2>&1 &
-          echo $! > wireproxy.pid
-          for i in $(seq 1 30); do
-            if curl --silent --fail --socks5-hostname 127.0.0.1:1056 https://www.cloudflare.com/cdn-cgi/trace -o trace.txt; then
-              echo "WARP tunnel is routing traffic."
-              grep -E '^(ip|warp|gateway)=' trace.txt || true
-              exit 0
+          WIREPROXY_PID=$!
+          echo "$WIREPROXY_PID" > wireproxy.pid
+
+          echo "Waiting for SOCKS5 proxy and verifying actual WARP routing..."
+          for i in $(seq 1 24); do
+            if ! kill -0 "$WIREPROXY_PID" 2>/dev/null; then
+              echo "WireProxy exited before becoming ready."
+              tail -n 100 wireproxy.log || true
+              exit 1
+            fi
+
+            if curl --silent --show-error --fail \
+              --connect-timeout 3 --max-time 8 \
+              --socks5-hostname 127.0.0.1:1056 \
+              https://www.cloudflare.com/cdn-cgi/trace -o trace.txt; then
+              if grep -q '^warp=on
+
+      - name: Install read-only seat collector
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+          seatfinder --version
+          python scripts/patch_seatfinder_bms.py
+
+      - name: Discover and collect every returned show
+        id: collect
+        env:
+          MOVIE: ${{ inputs.movie }}
+          CITY: ${{ inputs.city }}
+          SHOW_DATE: ${{ inputs.date }}
+          PLATFORM: ${{ inputs.platform }}
+          SEATFINDER_PROXY: socks5h://127.0.0.1:1056
+        run: |
+          mkdir -p output/snapshots output/discovery data
+          echo "Collector route: Cloudflare WARP SOCKS5"
+          echo "Movie: $MOVIE | City: $CITY | Date: $SHOW_DATE | Platform: $PLATFORM"
+          python scripts/collect_bms_history.py \
+            --city "$CITY" \
+            --movie "$MOVIE" \
+            --date "$SHOW_DATE" \
+            --platform "$PLATFORM" \
+            --output output \
+            --database data/tracker.sqlite3
+
+      - name: Stop WARP proxy
+        if: always()
+        run: |
+          if [ -f warp-test/wireproxy.pid ]; then
+            kill "$(cat warp-test/wireproxy.pid)" || true
+          fi
+
+      - name: Persist SQLite history as a replaceable Release asset
+        if: always() && hashFiles('data/tracker.sqlite3') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gzip -1 -c data/tracker.sqlite3 > /tmp/tracker.sqlite3.gz
+          if ! gh release view tracker-db-latest >/dev/null 2>&1; then
+            gh release create tracker-db-latest \
+              --title "Dugout tracker database (latest)" \
+              --notes "Persistent SQLite history for the Dugout live seat snapshot workflow. The asset is replaced after each run."
+          fi
+          gh release upload tracker-db-latest /tmp/tracker.sqlite3.gz \
+            --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Persisted compressed database: $(du -h /tmp/tracker.sqlite3.gz | cut -f1)"
+
+      - name: Upload complete or partial collection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dugout-live-seat-snapshot
+          path: |
+            output/**/*.json
+            output/*.json
+            data/tracker.sqlite3
+          if-no-files-found: warn
+          retention-days: 90
+ trace.txt; then
+                echo "WARP tunnel is active and routing traffic."
+                grep -E '^(ip|colo|loc|warp|gateway)=' trace.txt || true
+                exit 0
+              fi
+              echo "Proxy answered, but Cloudflare trace did not confirm warp=on (attempt $i/24)."
+              grep -E '^(ip|colo|loc|warp|gateway)=' trace.txt || true
+            else
+              echo "WARP connectivity check failed (attempt $i/24)."
             fi
             sleep 2
           done
-          echo "WARP tunnel did not become ready."
-          cat wireproxy.log
+
+          echo "WARP SOCKS5 route did not pass the Cloudflare trace check."
+          echo "--- WireProxy process ---"
+          ps -p "$WIREPROXY_PID" -o pid=,stat=,etime=,cmd= || true
+          echo "--- Listening socket ---"
+          ss -lntp | grep ':1056' || true
+          echo "--- WireProxy log (last 100 lines) ---"
+          tail -n 100 wireproxy.log || true
+          echo "--- Last Cloudflare trace response ---"
+          if [ -f trace.txt ]; then grep -E '^(ip|colo|loc|warp|gateway)=' trace.txt || true; fi
           exit 1
 
       - name: Install read-only seat collector
