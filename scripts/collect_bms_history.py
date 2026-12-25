@@ -680,12 +680,29 @@ def main():
     }
     category_catalog, seat_category_mapping, verified_gross_by_venue = build_category_reports(con, run_id)
     class_sales_reconciliation, class_sales_gross_by_venue = build_class_sales_reports(con, run_id)
+    screening_attributes = [
+        {
+            "platform":r[0], "show_id":r[1], "venue_id":r[2], "venue_name":r[3],
+            "screen":r[4], "starts_at":r[5], "language_raw":r[6],
+            "language_normalized":r[7], "format_raw":r[8],
+            "projection_format":r[9], "cinema_experience":r[10],
+            "screen_raw":r[11], "presentation_class":r[12],
+            "audio_technology":r[13],
+        }
+        for r in con.execute("""SELECT platform,show_id,venue_id,venue_name,screen,starts_at,
+            language_raw,language_normalized,format_raw,projection_format,cinema_experience,
+            screen_raw,presentation_class,audio_technology
+            FROM show_snapshots WHERE run_id=? ORDER BY platform,venue_name,starts_at""",(run_id,))
+    ]
     con.close()
     (out/"category_catalog.json").write_text(json.dumps(category_catalog,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"seat_category_mapping.json").write_text(json.dumps(seat_category_mapping,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"verified_gross_by_venue.json").write_text(json.dumps(verified_gross_by_venue,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"class_sales_reconciliation.json").write_text(json.dumps(class_sales_reconciliation,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"class_sales_gross_by_venue.json").write_text(json.dumps(class_sales_gross_by_venue,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (out/"screening_attributes.json").write_text(
+        json.dumps(screening_attributes,ensure_ascii=False,indent=2)+"\n",encoding="utf-8"
+    )
 
     missing_total = sum(len(x.get("missing_seat_maps",[])) for x in date_results)
     summary = {
