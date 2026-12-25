@@ -626,7 +626,7 @@ def main():
         "verified_seat_category_mappings":sum(1 for x in seat_category_mapping if x["mapping_status"]=="verified"),
         "verified_gross_by_venue_records":len(verified_gross_by_venue),
         "unmatched_seat_category_mappings":sum(1 for x in seat_category_mapping if x["mapping_status"]!="verified"),
-        "gross_methodology":{"method_1":"confirmed booked seats multiplied by uniquely matched positive show-specific category face value","method_2":"provider class sold count multiplied by show-specific face value, accepted only when explicit class code and source total/available counts reconcile exactly to captured seat-map statuses","method_2_is_independent_not_additive":true,"legacy_estimated_face_value_inr":"per-seat price sum only; not verified gross","fees_excluded":["taxes","GST","convenience_fees","booking_charges"]},
+        "gross_methodology":{"method_1":"confirmed booked seats multiplied by uniquely matched positive show-specific category face value","method_2":"provider class sold count multiplied by show-specific face value, accepted only when explicit class code and source total/available counts reconcile exactly to captured seat-map statuses","method_2_is_independent_not_additive":True,"legacy_estimated_face_value_inr":"per-seat price sum only; not verified gross","fees_excluded":["taxes","GST","convenience_fees","booking_charges"]},
         "method_2_verified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]=="verified"),
         "method_2_unverified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]!="verified"),
         "method_2_verified_gross_by_venue_records":len(class_sales_gross_by_venue),
