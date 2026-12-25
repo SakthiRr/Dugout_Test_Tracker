@@ -270,7 +270,8 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
         self.assertEqual(got["cinema_experience"], "IMAX")
         self.assertEqual(got["audio_technology"], "Dolby Atmos")
         self.assertEqual(got["presentation_class"], "Unknown")
-        self.assertEqual(got["format_raw"], "3D Dolby Atmos")\n        self.assertEqual(got["screen_raw"], "IMAX Auditorium")
+        self.assertEqual(got["format_raw"], "3D Dolby Atmos")
+        self.assertEqual(got["screen_raw"], "IMAX Auditorium")
 
     def test_missing_screening_metadata_is_not_guessed_as_standard(self):
         from collect_bms_history import normalize_screening_attributes
