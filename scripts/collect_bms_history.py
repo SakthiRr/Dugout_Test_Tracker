@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS collection_runs (
 CREATE TABLE IF NOT EXISTS show_snapshots (
   run_id TEXT NOT NULL, show_id TEXT NOT NULL, show_date TEXT NOT NULL,
   platform TEXT, venue_id TEXT, venue_name TEXT, screen TEXT, starts_at TEXT,
-  language TEXT, format TEXT, language_raw TEXT, language_normalized TEXT, format_raw TEXT,
-  projection_format TEXT, cinema_experience TEXT, screen_raw TEXT, presentation_class TEXT, audio_technology TEXT,
+  language TEXT, format TEXT, language_raw TEXT, language_normalized TEXT, subtitle_language_raw TEXT, subtitle_language_normalized TEXT, format_raw TEXT,
+  projection_format TEXT, cinema_experience TEXT, screen_raw TEXT, presentation_class TEXT, audio_technology TEXT, metadata_evidence_json TEXT,
   min_price REAL, max_price REAL, currency TEXT,
   total INTEGER, available INTEGER, booked INTEGER, unknown INTEGER,
   occupancy_pct REAL, priced_booked_seats INTEGER DEFAULT 0,
@@ -112,9 +112,11 @@ def migrate_schema(con):
         con.executescript(DB_SCHEMA)
     show_cols_now = {r[1] for r in con.execute("PRAGMA table_info(show_snapshots)")}
     screening_columns = {
-        "language_raw": "TEXT", "language_normalized": "TEXT", "format_raw": "TEXT",
-        "projection_format": "TEXT", "cinema_experience": "TEXT", "screen_raw": "TEXT",
-        "presentation_class": "TEXT", "audio_technology": "TEXT",
+        "language_raw": "TEXT", "language_normalized": "TEXT",
+        "subtitle_language_raw": "TEXT", "subtitle_language_normalized": "TEXT",
+        "format_raw": "TEXT", "projection_format": "TEXT", "cinema_experience": "TEXT",
+        "screen_raw": "TEXT", "presentation_class": "TEXT", "audio_technology": "TEXT",
+        "metadata_evidence_json": "TEXT",
     }
     for column, sql_type in screening_columns.items():
         if column not in show_cols_now:
@@ -175,15 +177,37 @@ def warning_key(warning):
 def is_expected_warning(warning):
     return warning.get("code") == "DATE_NOT_OPEN"
 
-def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
-    """Separate projection, branded experience, presentation class and audio evidence.
+LANGUAGE_ALIASES = {
+    "tamil": "Tamil", "ta": "Tamil",
+    "english": "English", "eng": "English", "en": "English",
+    "hindi": "Hindi", "hin": "Hindi", "hi": "Hindi",
+    "telugu": "Telugu", "te": "Telugu",
+    "malayalam": "Malayalam", "ml": "Malayalam",
+    "kannada": "Kannada", "kn": "Kannada",
+    "marathi": "Marathi", "mr": "Marathi",
+    "bengali": "Bengali", "bn": "Bengali",
+    "punjabi": "Punjabi", "pa": "Punjabi",
+    "gujarati": "Gujarati", "gu": "Gujarati",
+    "odia": "Odia", "oriya": "Odia", "or": "Odia",
+}
 
-    Missing or ambiguous source labels remain Unknown. Preserve raw source strings.
-    """
+def normalize_language_label(value):
+    """Accept only an exact known language label/code; never guess from prose."""
+    raw = str(value or "").strip()
+    if not raw:
+        return "Unknown"
+    cleaned = re.sub(r"^subtitle\s*language\s*:?\s*", "", raw, flags=re.I).strip()
+    key = re.sub(r"[^a-z]", "", cleaned.casefold())
+    return LANGUAGE_ALIASES.get(key, "Unknown")
+
+
+def normalize_screening_attributes(raw_format, raw_language="", raw_screen="", subtitle_language=""):
+    """Normalize independent screening dimensions while retaining raw evidence."""
     raw = str(raw_format or "").strip()
     lang = str(raw_language or "").strip()
     screen = str(raw_screen or "").strip()
-    combined = (raw + " " + screen).strip()
+    subtitle = str(subtitle_language or "").strip()
+    combined = " ".join(x for x in (raw, screen) if x).strip()
     upper = combined.upper()
 
     projection = "Unknown"
@@ -198,7 +222,7 @@ def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
         (r"\bEPIQ\b", "EPIQ"),
         (r"\bINOX\s*INSIGNIA\b|\bINSIGNIA\b", "INOX Insignia"),
         (r"\bP\s*\[?\s*XL\s*\]?|\bPXL\b", "P[XL]"),
-        (r"\bINFINITY\s*VISION\b", "Infinity Vision"),
+        (r"\bINFINITY\s*VISION\b|\bINFVSN\b", "Infinity Vision"),
         (r"\bSCREEN\s*X\b", "ScreenX"),
         (r"\b4\s*DX\b|\b4DX\b", "4DX"),
         (r"\bICE\b", "ICE"),
@@ -217,11 +241,12 @@ def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
 
     audio = "Unknown"
     audio_patterns = [
-        (r"\bDOLBY\s*ATMOS\b", "Dolby Atmos"),
+        (r"\bDOLBY\s*ATMOS\b|\bATMOS\b", "Dolby Atmos"),
         (r"\bDTS\s*:?\s*X\b", "DTS:X"),
         (r"\bAURO\s*3D\b", "Auro 3D"),
-        (r"\bDOLBY\s*7\.1\b", "Dolby 7.1"),
+        (r"\bDOLBY\s*7\.1(?:\.1)?\b", "Dolby 7.1"),
         (r"\bDOLBY\s*5\.1\b", "Dolby 5.1"),
+        (r"\bDOLBY\s*2\.1\b", "Dolby 2.1"),
     ]
     for pattern, label in audio_patterns:
         if re.search(pattern, upper):
@@ -230,7 +255,9 @@ def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
 
     return {
         "language_raw": lang,
-        "language_normalized": lang if lang else "Unknown",
+        "language_normalized": normalize_language_label(lang),
+        "subtitle_language_raw": subtitle,
+        "subtitle_language_normalized": normalize_language_label(subtitle),
         "format_raw": raw,
         "screen_raw": screen,
         "projection_format": projection,
@@ -238,6 +265,70 @@ def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
         "presentation_class": presentation,
         "audio_technology": audio,
     }
+
+
+def load_source_metadata(diagnostics_dir):
+    """Index provider diagnostics by exact venue/session identity."""
+    index = {"bms": {}, "district": {}}
+    bms_path = diagnostics_dir / "bms_categories.jsonl"
+    if bms_path.exists():
+        for line in bms_path.read_text(encoding="utf-8").splitlines():
+            try:
+                item = json.loads(line)
+                raw_show = item.get("raw_show") or {}
+                widgets = (((raw_show.get("customGestureCTA") or {}).get("additionalData") or {})
+                           .get("bottomSheetData") or {}).get("widgets") or []
+                format_value = subtitle_value = subtitle_label = ""
+                for widget in widgets:
+                    variable = widget.get("variableData") or {}
+                    if variable.get("format"):
+                        format_value = str(variable.get("format") or "")
+                    if variable.get("subtitleText") is not None:
+                        subtitle_value = str(variable.get("subtitleText") or "").strip()
+                    if variable.get("subtitleLang") is not None:
+                        subtitle_label = str(variable.get("subtitleLang") or "").strip()
+                key = (str(item.get("venue_code") or ""), str(item.get("session_id") or ""))
+                index["bms"][key] = {
+                    "format_raw": format_value,
+                    "subtitle_raw": subtitle_value if subtitle_label else "",
+                    "subtitle_label_raw": subtitle_label,
+                    "source": "bms_bottom_sheet",
+                }
+            except (ValueError, TypeError):
+                continue
+    district_path = diagnostics_dir / "district_showtime_raw.jsonl"
+    if district_path.exists():
+        for line in district_path.read_text(encoding="utf-8").splitlines():
+            try:
+                item = json.loads(line)
+                candidates = item.get("language_candidates") or {}
+                key = (str(item.get("cinema_id") or ""), str(item.get("session_id") or ""))
+                index["district"][key] = {
+                    "screen_format_raw": str(item.get("screen_format_raw") or item.get("screen_format") or ""),
+                    "audi_raw": str(item.get("audi_raw") or item.get("audi") or ""),
+                    "premium_label_raw": str(item.get("premium_label_raw") or candidates.get("premiumLabel") or ""),
+                    "subtitle_raw": str(item.get("subtitle_raw") or candidates.get("subtitle") or ""),
+                    "language_raw": str(item.get("language_raw") or candidates.get("language") or ""),
+                    "source": "district_session_diagnostic",
+                }
+            except (ValueError, TypeError):
+                continue
+    return index
+
+
+def source_metadata_for_show(show, source_index):
+    platform = str(show.get("platform") or "")
+    refs = show.get("refs") or {}
+    venue = show.get("venue") or {}
+    if platform == "bms":
+        key = (str(refs.get("venue_code") or venue.get("id") or ""),
+               str(refs.get("session_id") or ""))
+        return source_index.get("bms", {}).get(key, {})
+    if platform == "district":
+        key = (str(refs.get("cinema_id") or venue.get("id") or ""),
+               str(refs.get("session_id") or ""))
+        return source_index.get("district", {}).get(key, {})
+    return {}
 
 
 def normalize_venue(value):
@@ -478,8 +569,10 @@ def main():
     out = Path(args.output)
     raw_dir = out / "snapshots"
     discovery_dir = out / "discovery"
+    diagnostics_dir = out / "diagnostics"
     raw_dir.mkdir(parents=True, exist_ok=True)
     discovery_dir.mkdir(parents=True, exist_ok=True)
+    diagnostics_dir.mkdir(parents=True, exist_ok=True)
     db_path = Path(args.database)
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -551,6 +644,7 @@ def main():
             totals["warnings"] += len(warnings)
             totals.setdefault("actionable_warnings", 0)
             totals["actionable_warnings"] += len(actionable_warnings)
+            source_metadata_index = load_source_metadata(diagnostics_dir)
 
             for show in shows:
                 sid = show.get("show_id")
@@ -584,6 +678,35 @@ def main():
 
                 venue = show.get("venue") or {}
                 price = show.get("price") or {}
+                source_meta = source_metadata_for_show(show, source_metadata_index)
+                platform_name = show.get("platform") or args.platform
+                if platform_name == "district":
+                    raw_format_parts = [
+                        str(show.get("format") or ""),
+                        str(source_meta.get("screen_format_raw") or ""),
+                        str(source_meta.get("premium_label_raw") or ""),
+                    ]
+                    raw_screen_value = str(source_meta.get("audi_raw") or venue.get("screen") or "")
+                    raw_language_value = str(show.get("language") or source_meta.get("language_raw") or "")
+                else:
+                    raw_format_parts = [str(show.get("format") or ""), str(source_meta.get("format_raw") or "")]
+                    raw_screen_value = str(venue.get("screen") or "")
+                    raw_language_value = str(show.get("language") or "")
+                raw_format_value = " | ".join(dict.fromkeys(x for x in raw_format_parts if x))
+                subtitle_raw_value = str(source_meta.get("subtitle_raw") or "")
+                attribute_values = normalize_screening_attributes(
+                    raw_format_value, raw_language_value, raw_screen_value, subtitle_raw_value
+                )
+                metadata_evidence = {
+                    "source": source_meta.get("source") or "seatfinder_show_record",
+                    "format_raw": raw_format_value,
+                    "screen_raw": raw_screen_value,
+                    "subtitle_raw": subtitle_raw_value,
+                    "subtitle_label_raw": source_meta.get("subtitle_label_raw") or "",
+                    "district_premium_label_raw": source_meta.get("premium_label_raw") or "",
+                    "district_screen_format_raw": source_meta.get("screen_format_raw") or "",
+                    "district_audi_raw": source_meta.get("audi_raw") or "",
+                }
                 show_day = (show.get("starts_at") or show_date)[:10]
                 platform = show.get("platform") or args.platform
                 show_occupancy = round(
@@ -591,19 +714,19 @@ def main():
                 ) if confirmed_booked + int(summary.get("available", 0) or 0) else None
                 con.execute("""INSERT OR REPLACE INTO show_snapshots
                   (run_id,show_id,show_date,platform,venue_id,venue_name,screen,starts_at,
-                   language,format,language_raw,language_normalized,format_raw,
-                   projection_format,cinema_experience,screen_raw,presentation_class,audio_technology,
-                   min_price,max_price,currency,total,available,booked,unknown,occupancy_pct,
+                   language,format,language_raw,language_normalized,subtitle_language_raw,subtitle_language_normalized,
+                   format_raw,projection_format,cinema_experience,screen_raw,presentation_class,audio_technology,
+                   metadata_evidence_json,min_price,max_price,currency,total,available,booked,unknown,occupancy_pct,
                    priced_booked_seats,estimated_face_value,missing_booked_prices)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                  (run_id,sid,show_day,platform,venue.get("id"),venue.get("name"),
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                  (run_id,sid,show_day,platform_name,venue.get("id"),venue.get("name"),
                    venue.get("screen"),show.get("starts_at"),show.get("language"),
-                   show.get("format"),*[
-                       normalize_screening_attributes(show.get("format"), show.get("language"), venue.get("screen"))[k]
-                       for k in ("language_raw","language_normalized","format_raw",
-                                 "projection_format","cinema_experience","screen_raw","presentation_class",
-                                 "audio_technology")
-                   ],
+                   show.get("format"),attribute_values["language_raw"],attribute_values["language_normalized"],
+                   attribute_values["subtitle_language_raw"],attribute_values["subtitle_language_normalized"],
+                   attribute_values["format_raw"],attribute_values["projection_format"],
+                   attribute_values["cinema_experience"],attribute_values["screen_raw"],
+                   attribute_values["presentation_class"],attribute_values["audio_technology"],
+                   json.dumps(metadata_evidence,ensure_ascii=False),
                    price.get("min"),price.get("max"),price.get("currency"),
                    summary.get("total"),summary.get("available"),confirmed_booked,
                    by_status.get("unknown",0),show_occupancy,
@@ -687,14 +810,16 @@ def main():
         {
             "platform":r[0], "show_id":r[1], "venue_id":r[2], "venue_name":r[3],
             "screen":r[4], "starts_at":r[5], "language_raw":r[6],
-            "language_normalized":r[7], "format_raw":r[8],
-            "projection_format":r[9], "cinema_experience":r[10],
-            "screen_raw":r[11], "presentation_class":r[12],
-            "audio_technology":r[13],
+            "language_normalized":r[7], "subtitle_language_raw":r[8],
+            "subtitle_language_normalized":r[9], "format_raw":r[10],
+            "projection_format":r[11], "cinema_experience":r[12],
+            "screen_raw":r[13], "presentation_class":r[14],
+            "audio_technology":r[15], "metadata_evidence":json.loads(r[16] or "{}"),
         }
         for r in con.execute("""SELECT platform,show_id,venue_id,venue_name,screen,starts_at,
-            language_raw,language_normalized,format_raw,projection_format,cinema_experience,
-            screen_raw,presentation_class,audio_technology
+            language_raw,language_normalized,subtitle_language_raw,subtitle_language_normalized,
+            format_raw,projection_format,cinema_experience,screen_raw,presentation_class,
+            audio_technology,metadata_evidence_json
             FROM show_snapshots WHERE run_id=? ORDER BY platform,venue_name,starts_at""",(run_id,))
     ]
     con.close()
