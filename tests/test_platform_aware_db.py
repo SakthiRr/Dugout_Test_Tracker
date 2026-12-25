@@ -259,13 +259,13 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
 
     def test_screening_attribute_normalization_keeps_dimensions_separate(self):
         from collect_bms_history import normalize_screening_attributes
-        got = normalize_screening_attributes("IMAX 3D Dolby Atmos", "Tamil")
+        got = normalize_screening_attributes("3D Dolby Atmos", "Tamil", "IMAX Auditorium")
         self.assertEqual(got["language_normalized"], "Tamil")
         self.assertEqual(got["projection_format"], "3D")
         self.assertEqual(got["cinema_experience"], "IMAX")
         self.assertEqual(got["audio_technology"], "Dolby Atmos")
         self.assertEqual(got["presentation_class"], "Unknown")
-        self.assertEqual(got["format_raw"], "IMAX 3D Dolby Atmos")
+        self.assertEqual(got["format_raw"], "3D Dolby Atmos")\n        self.assertEqual(got["screen_raw"], "IMAX Auditorium")
 
     def test_missing_screening_metadata_is_not_guessed_as_standard(self):
         from collect_bms_history import normalize_screening_attributes
