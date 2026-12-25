@@ -277,7 +277,12 @@ def _dugout_district_diag(record: dict[str, Any]) -> None:
                     "raw_showTime_type": type(session.get("showTime")).__name__,
                     "parsed_starts_at": _ist_iso(session.get("showTime"), date),
                     "audi": session.get("audi"),
+                    "audi_raw": session.get("audi"),
                     "screen_format": session.get("scrnFmt"),
+                    "screen_format_raw": session.get("scrnFmt"),
+                    "premium_label_raw": session.get("premiumLabel"),
+                    "subtitle_raw": session.get("subtitle"),
+                    "language_raw": next((session.get(k) for k in ("language", "lang", "langName", "languageName", "audioLanguage", "audio_language", "contentLanguage", "content_language", "movieLanguage", "movie_language", "lngName") if session.get(k) not in (None, "", [], {})), ""),
                     "tags": session.get("tags"),
                     "session_keys": sorted(str(k) for k in session.keys()),
                     "language_candidates": {
