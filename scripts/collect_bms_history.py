@@ -82,6 +82,9 @@ def migrate_schema(con):
         """)
         con.executescript(DB_SCHEMA)
         con.execute("""INSERT OR IGNORE INTO show_snapshots
+          (run_id,show_id,show_date,platform,venue_id,venue_name,screen,starts_at,
+           language,format,min_price,max_price,currency,total,available,booked,unknown,
+           occupancy_pct,priced_booked_seats,estimated_face_value,missing_booked_prices)
           SELECT run_id,show_id,show_date,COALESCE(platform,'unknown'),venue_id,venue_name,
                  screen,starts_at,language,format,min_price,max_price,currency,total,available,
                  booked,unknown,occupancy_pct,priced_booked_seats,estimated_face_value,
