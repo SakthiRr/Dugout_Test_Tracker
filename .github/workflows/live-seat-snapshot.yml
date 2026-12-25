@@ -178,6 +178,14 @@ jobs:
             --output output \
             --database data/tracker.sqlite3
 
+      - name: Build per-venue and per-show BMS price-code audit
+        if: always() && hashFiles('output/diagnostics/bms_categories.jsonl') != '' && hashFiles('output/diagnostics/bms_seat_layouts.jsonl') != ''
+        run: |
+          python scripts/build_bms_area_price_audit.py \
+            --categories output/diagnostics/bms_categories.jsonl \
+            --layouts output/diagnostics/bms_seat_layouts.jsonl \
+            --output output/bms_area_price_audit.json
+
       - name: Stop WARP proxy
         if: always()
         run: |
