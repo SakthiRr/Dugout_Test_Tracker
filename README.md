@@ -49,3 +49,19 @@ The face-value estimate sums prices only for booked seats where SeatFinder suppl
 The first run creates the database but cannot calculate historical movement. Later successful captures of the same show IDs can compare seat states. A full `all` collection can take substantially longer than a one-date run; the workflow has a 6-hour limit. The discovered date list is the providers' returned schedule, not a guarantee of every date or every cinema. A run is marked incomplete if a date fails, a discovered showtime has no returned seat map, or SeatFinder reports source warnings. Artifacts are retained for 90 days; the compressed SQLite history is persisted as a replaceable GitHub Release asset. If that Release does not yet exist, the workflow recovers the database from the saved Run #13 artifact before migrating it.
 
 Do not interpret seat status changes as confirmed ticket sales: seats may be held, released, or changed by the source. Blocked-seat classification and confirmed ticket/gross reporting remain separate future work.
+
+## Screening language and format metadata
+
+The collector stores independent screening dimensions in `show_snapshots` and exports one row per screening to `output/screening_attributes.json`:
+
+- `language_raw` / `language_normalized`: the language value supplied by SeatFinder. District language remains incomplete where session tags contain no language.
+- `format_raw`: the provider format value passed through SeatFinder (BMS format attributes / District `scrnFmt`).
+- `projection_format`: explicitly detected 2D or 3D; otherwise Unknown.
+- `cinema_experience`: explicitly detected experience such as IMAX, EPIQ, INOX Insignia, P[XL], Infinity Vision, ScreenX, 4DX or ICE.
+- `screen_raw`: provider screen/auditorium label, retained separately and used as additional evidence for branded experience.
+- `presentation_class`: Standard or Premium only when explicitly present in source text; otherwise Unknown.
+- `audio_technology`: explicitly detected labels such as Dolby Atmos, DTS:X, Auro 3D, Dolby 7.1 or Dolby 5.1.
+
+These dimensions are independent: IMAX 3D means 3D projection plus IMAX experience; Dolby Atmos is audio technology, not projection. Missing metadata is never silently converted to Standard. The original format and screen labels are preserved for later parser improvements.
+
+The `Screening Metadata Tests` workflow compiles the collector and runs database/normalization tests on relevant pushes. Passing tests validate the schema and normalization logic, not completeness of live BMS/District metadata. Chennai must be re-collected and `screening_attributes.json` audited before these fields are considered production-validated.
