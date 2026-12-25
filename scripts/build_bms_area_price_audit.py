@@ -146,6 +146,38 @@ def main():
                                            and cat["ticket_face_value"] > 0),
             })
 
+    # Promote a same-show ordering hypothesis only when the exact same
+    # area-code -> category-description relationship repeats across at least
+    # two distinct shows at this venue, and the reverse mapping is also unique.
+    forward = defaultdict(lambda: defaultdict(set))
+    reverse = defaultdict(lambda: defaultdict(set))
+    for row in rows:
+        if row["match_method"] == "same_show_order_hypothesis" and row["price_description"]:
+            venue = row["venue_id"]
+            code = row["seat_area_code"]
+            desc = norm(row["price_description"])
+            forward[(venue, code)][desc].add(row["show_id"])
+            reverse[(venue, desc)][code].add(row["show_id"])
+    for row in rows:
+        if row["mapping_status"] != "candidate_unverified":
+            continue
+        venue = row["venue_id"]
+        code = row["seat_area_code"]
+        desc = norm(row["price_description"])
+        shows = forward[(venue, code)].get(desc, set())
+        reverse_codes = reverse[(venue, desc)]
+        if (len(shows) >= 2 and len(forward[(venue, code)]) == 1
+                and len(reverse_codes) == 1 and code in reverse_codes):
+            row["mapping_status"] = "verified_venue_consensus"
+            row["match_method"] = "repeated_same_venue_show_consensus"
+            row["consensus_show_count"] = len(shows)
+            row["eligible_for_gross"] = bool(
+                isinstance(row["ticket_face_value"], (int, float))
+                and row["ticket_face_value"] > 0
+            )
+        else:
+            row["consensus_show_count"] = len(shows)
+
     counts = Counter(r["mapping_status"] for r in rows)
     venue_summary = defaultdict(Counter)
     for r in rows:
