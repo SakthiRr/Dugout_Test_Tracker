@@ -240,6 +240,50 @@ def _dugout_diag_write(filename: str, record: dict[str, Any]) -> None:
 
 def patch_district() -> None:
     path, source = module_source("seatfinder.providers.district")
+    diagnostic_helpers = r'''
+import os as _dugout_os
+import json as _dugout_json
+from pathlib import Path as _DugoutPath
+
+def _dugout_district_diag(record: dict[str, Any]) -> None:
+    root = _dugout_os.environ.get("DUGOUT_BMS_DIAGNOSTICS_DIR", "")
+    if not root:
+        return
+    directory = _DugoutPath(root)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / "district_showtime_raw.jsonl"
+    try:
+        count = sum(1 for _ in target.open("r", encoding="utf-8")) if target.exists() else 0
+    except OSError:
+        count = 0
+    limit = int(_dugout_os.environ.get("DUGOUT_DISTRICT_DIAGNOSTICS_LIMIT", "2000"))
+    if count >= limit:
+        return
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(_dugout_json.dumps(record, ensure_ascii=False, default=str) + "\\n")
+'''
+    anchor = "IST = timezone(timedelta(hours=5, minutes=30))"
+    if anchor not in source:
+        raise SystemExit("SeatFinder District timezone anchor changed; refusing diagnostic patch")
+    if "_dugout_district_diag" not in source:
+        source = source.replace(anchor, diagnostic_helpers + "\\n" + anchor, 1)
+    session_anchor = '''                sid = str(session.get("sid") or "")'''
+    session_replacement = '''                sid = str(session.get("sid") or "")
+                _dugout_district_diag({
+                    "cinema_id": cinema_id,
+                    "venue_name": venue_name,
+                    "session_id": sid,
+                    "raw_showTime": session.get("showTime"),
+                    "raw_showTime_type": type(session.get("showTime")).__name__,
+                    "parsed_starts_at": _ist_iso(session.get("showTime"), date),
+                    "audi": session.get("audi"),
+                    "screen_format": session.get("scrnFmt"),
+                    "tags": session.get("tags"),
+                })'''
+    if session_anchor not in source:
+        raise SystemExit("SeatFinder District session-time anchor changed; refusing diagnostic patch")
+    if '"raw_showTime"' not in source:
+        source = source.replace(session_anchor, session_replacement, 1)
     old = '''                        "total": _int(area.get("sTotal")),
                     }
                     for area in areas'''
@@ -247,11 +291,12 @@ def patch_district() -> None:
                         "source_data": area,
                     }
                     for area in areas'''
-    if old not in source:
+    if old in source:
+        source = source.replace(old, new, 1)
+    elif '"source_data": area' not in source:
         raise SystemExit("SeatFinder District category parser changed; refusing unsafe patch")
-    source = source.replace(old, new, 1)
     path.write_text(source, encoding="utf-8")
-    print(f"Patched District category source evidence in {path}")
+    print(f"Patched District raw showtime diagnostics and category evidence in {path}")
 
 
 patch_models()
