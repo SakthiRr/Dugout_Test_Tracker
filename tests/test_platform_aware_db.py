@@ -57,6 +57,11 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
             row = con.execute("""SELECT category_name,ticket_price FROM show_category_prices
                 WHERE run_id='r1' AND platform='bms' AND show_id='same-id'""").fetchone()
             self.assertEqual(row, ("GOLD", 180.0))
+            show_cols = {r[1] for r in con.execute("PRAGMA table_info(show_snapshots)")}
+            for column in ("language_raw", "language_normalized", "format_raw",
+                           "projection_format", "cinema_experience", "screen_raw",
+                           "presentation_class", "audio_technology"):
+                self.assertIn(column, show_cols)
             con.close()
 
 
