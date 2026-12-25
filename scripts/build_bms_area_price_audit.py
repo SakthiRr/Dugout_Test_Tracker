@@ -24,7 +24,7 @@ def categories_for(record):
         if price is None:
             price = raw.get("curPrice", raw.get("price"))
         out.append({
-            "price_code": str(c.get("code") or ""),
+            "category_price_code": str(c.get("code") or ""),
             "price_description": str(label),
             "ticket_face_value": price,
             "currency": "INR",
@@ -95,7 +95,7 @@ def main():
         seen_cats = set()
         for record in category_records:
             for c in categories_for(record):
-                sig = (norm(c["price_description"]), c["ticket_face_value"], c["category_uuid"])
+                sig = (norm(c["price_description"]), c["ticket_face_value"], norm(c["availability"]), c["category_price_code"])
                 if sig not in seen_cats:
                     seen_cats.add(sig)
                     cats.append(c)
@@ -130,7 +130,8 @@ def main():
                 "show_date": (layout.get("starts_at") or "")[:10],
                 "starts_at": layout.get("starts_at"),
                 **area,
-                "price_code": cat["price_code"] if cat else "",
+                "price_code": area["seat_area_code"],
+                "category_price_code": cat["category_price_code"] if cat else "",
                 "price_description": cat["price_description"] if cat else "",
                 "ticket_face_value": cat["ticket_face_value"] if cat else None,
                 "currency": cat["currency"] if cat else "INR",
