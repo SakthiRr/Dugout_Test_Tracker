@@ -173,31 +173,31 @@ def is_expected_warning(warning):
 def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
     """Separate projection, branded experience, presentation class and audio evidence.
 
-    This is deliberately conservative: missing or ambiguous source labels remain
-    Unknown. The original provider strings are returned unchanged for audit.
+    Missing or ambiguous source labels remain Unknown. Preserve raw source strings.
     """
     raw = str(raw_format or "").strip()
     lang = str(raw_language or "").strip()
-    text = re.sub(r"\\s+", " ", raw).strip()
-    screen = str(raw_screen or "").strip()\n    combined = (text + " " + screen).strip()\n    upper = combined.upper()
+    screen = str(raw_screen or "").strip()
+    combined = (raw + " " + screen).strip()
+    upper = combined.upper()
 
     projection = "Unknown"
-    if re.search(r"\\b3\\s*D\\b", upper):
+    if re.search(r"\b3\s*D\b", upper):
         projection = "3D"
-    elif re.search(r"\\b2\\s*D\\b", upper):
+    elif re.search(r"\b2\s*D\b", upper):
         projection = "2D"
 
     experience = "Unknown"
     experience_patterns = [
-        (r"\\bIMAX\\b", "IMAX"),
-        (r"\\bEPIQ\\b", "EPIQ"),
-        (r"\\bINOX\\s*INSIGNIA\\b|\\bINSIGNIA\\b", "INOX Insignia"),
-        (r"\\bP\\s*\\[?\\s*XL\\s*\\]?\\b|\\bPXL\\b", "P[XL]"),
-        (r"\\bINFINITY\\s*VISION\\b", "Infinity Vision"),
-        (r"\\bSCREEN\\s*X\\b", "ScreenX"),
-        (r"\\b4\\s*DX\\b|\\b4DX\\b", "4DX"),
-        (r"\\bICE\\b", "ICE"),
-        (r"\\bDOLBY\\s*CINEMA\\b", "Dolby Cinema"),
+        (r"\bIMAX\b", "IMAX"),
+        (r"\bEPIQ\b", "EPIQ"),
+        (r"\bINOX\s*INSIGNIA\b|\bINSIGNIA\b", "INOX Insignia"),
+        (r"\bP\s*\[?\s*XL\s*\]?\b|\bPXL\b", "P[XL]"),
+        (r"\bINFINITY\s*VISION\b", "Infinity Vision"),
+        (r"\bSCREEN\s*X\b", "ScreenX"),
+        (r"\b4\s*DX\b|\b4DX\b", "4DX"),
+        (r"\bICE\b", "ICE"),
+        (r"\bDOLBY\s*CINEMA\b", "Dolby Cinema"),
     ]
     for pattern, label in experience_patterns:
         if re.search(pattern, upper):
@@ -205,18 +205,18 @@ def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
             break
 
     presentation = "Unknown"
-    if re.search(r"\\bSTANDARD\\b", upper):
+    if re.search(r"\bSTANDARD\b", upper):
         presentation = "Standard"
-    elif re.search(r"\\bPREMIUM\\b", upper):
+    elif re.search(r"\bPREMIUM\b", upper):
         presentation = "Premium"
 
     audio = "Unknown"
     audio_patterns = [
-        (r"\\bDOLBY\\s*ATMOS\\b", "Dolby Atmos"),
-        (r"\\bDTS\\s*:?\\s*X\\b", "DTS:X"),
-        (r"\\bAURO\\s*3D\\b", "Auro 3D"),
-        (r"\\bDOLBY\\s*7\\.1\\b", "Dolby 7.1"),
-        (r"\\bDOLBY\\s*5\\.1\\b", "Dolby 5.1"),
+        (r"\bDOLBY\s*ATMOS\b", "Dolby Atmos"),
+        (r"\bDTS\s*:?\s*X\b", "DTS:X"),
+        (r"\bAURO\s*3D\b", "Auro 3D"),
+        (r"\bDOLBY\s*7\.1\b", "Dolby 7.1"),
+        (r"\bDOLBY\s*5\.1\b", "Dolby 5.1"),
     ]
     for pattern, label in audio_patterns:
         if re.search(pattern, upper):
@@ -226,7 +226,8 @@ def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
     return {
         "language_raw": lang,
         "language_normalized": lang if lang else "Unknown",
-        "format_raw": raw,\n        "screen_raw": screen,
+        "format_raw": raw,
+        "screen_raw": screen,
         "projection_format": projection,
         "cinema_experience": experience,
         "presentation_class": presentation,
