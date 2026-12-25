@@ -116,7 +116,7 @@ def main():
         'by_show_and_area': sorted(show_rows, key=lambda x: (x['venue_name'] or '', x['show_id'], x['seat_area_name'] or ''))
     }
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
+    Path(args.output).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({k: payload[k] for k in ('run_id','estimated_area_records','estimated_booked_seats','estimated_gross')}, ensure_ascii=False))
 
 
