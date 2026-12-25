@@ -257,5 +257,30 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
             self.assertIn("provider_area_id", seat_cols)
             con.close()
 
+    def test_screening_attribute_normalization_keeps_dimensions_separate(self):
+        from collect_bms_history import normalize_screening_attributes
+        got = normalize_screening_attributes("IMAX 3D Dolby Atmos", "Tamil")
+        self.assertEqual(got["language_normalized"], "Tamil")
+        self.assertEqual(got["projection_format"], "3D")
+        self.assertEqual(got["cinema_experience"], "IMAX")
+        self.assertEqual(got["audio_technology"], "Dolby Atmos")
+        self.assertEqual(got["presentation_class"], "Unknown")
+        self.assertEqual(got["format_raw"], "IMAX 3D Dolby Atmos")
+
+    def test_missing_screening_metadata_is_not_guessed_as_standard(self):
+        from collect_bms_history import normalize_screening_attributes
+        got = normalize_screening_attributes("", "")
+        self.assertEqual(got["language_normalized"], "Unknown")
+        self.assertEqual(got["projection_format"], "Unknown")
+        self.assertEqual(got["cinema_experience"], "Unknown")
+        self.assertEqual(got["presentation_class"], "Unknown")
+        self.assertEqual(got["audio_technology"], "Unknown")
+
+    def test_experience_without_projection_does_not_infer_3d(self):
+        from collect_bms_history import normalize_screening_attributes
+        got = normalize_screening_attributes("4DX", "English")
+        self.assertEqual(got["projection_format"], "Unknown")
+        self.assertEqual(got["cinema_experience"], "4DX")
+
 if __name__ == "__main__":
     unittest.main()
