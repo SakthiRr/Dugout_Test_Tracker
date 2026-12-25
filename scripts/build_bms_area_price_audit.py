@@ -168,13 +168,10 @@ def main():
         reverse_codes = reverse[(venue, desc)]
         if (len(shows) >= 2 and len(forward[(venue, code)]) == 1
                 and len(reverse_codes) == 1 and code in reverse_codes):
-            row["mapping_status"] = "verified_venue_consensus"
+            row["mapping_status"] = "stable_venue_candidate"
             row["match_method"] = "repeated_same_venue_show_consensus"
             row["consensus_show_count"] = len(shows)
-            row["eligible_for_gross"] = bool(
-                isinstance(row["ticket_face_value"], (int, float))
-                and row["ticket_face_value"] > 0
-            )
+            row["eligible_for_gross"] = False
         else:
             row["consensus_show_count"] = len(shows)
 
@@ -185,7 +182,7 @@ def main():
         venue_summary[key][r["mapping_status"]] += 1
     payload = {
         "schema_version": 1,
-        "purpose": "Per-venue, per-show BMS seat-area and category-price evidence. Unverified candidates are never used for gross.",
+        "purpose": "Per-venue, per-show BMS seat-area and category-price evidence. Stable ordering candidates remain unverified and are never used for gross.",
         "diagnostics_category_records": sum(len(v) for v in category_index.values()),
         "diagnostics_show_keys": len(category_index),
         "seat_layout_records": paired + len(unmatched_layouts),
