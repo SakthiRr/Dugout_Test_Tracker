@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS collection_runs (
 CREATE TABLE IF NOT EXISTS show_snapshots (
   run_id TEXT NOT NULL, show_id TEXT NOT NULL, show_date TEXT NOT NULL,
   platform TEXT, venue_id TEXT, venue_name TEXT, screen TEXT, starts_at TEXT,
-  language TEXT, format TEXT, min_price REAL, max_price REAL, currency TEXT,
+  language TEXT, format TEXT, language_raw TEXT, language_normalized TEXT, format_raw TEXT,\n  projection_format TEXT, cinema_experience TEXT, presentation_class TEXT, audio_technology TEXT,\n  min_price REAL, max_price REAL, currency TEXT,
   total INTEGER, available INTEGER, booked INTEGER, unknown INTEGER,
   occupancy_pct REAL, priced_booked_seats INTEGER DEFAULT 0,
   estimated_face_value REAL, missing_booked_prices INTEGER DEFAULT 0,
@@ -105,6 +105,15 @@ def migrate_schema(con):
         con.executescript(DB_SCHEMA)
     else:
         con.executescript(DB_SCHEMA)
+    show_cols_now = {r[1] for r in con.execute("PRAGMA table_info(show_snapshots)")}
+    screening_columns = {
+        "language_raw": "TEXT", "language_normalized": "TEXT", "format_raw": "TEXT",
+        "projection_format": "TEXT", "cinema_experience": "TEXT",
+        "presentation_class": "TEXT", "audio_technology": "TEXT",
+    }
+    for column, sql_type in screening_columns.items():
+        if column not in show_cols_now:
+            con.execute(f"ALTER TABLE show_snapshots ADD COLUMN {column} {sql_type}")
     category_cols = {r[1] for r in con.execute("PRAGMA table_info(show_category_prices)")}
     seat_cols_now = {r[1] for r in con.execute("PRAGMA table_info(seat_snapshots)")}
     if "provider_area_id" not in seat_cols_now:
@@ -160,6 +169,70 @@ def warning_key(warning):
 
 def is_expected_warning(warning):
     return warning.get("code") == "DATE_NOT_OPEN"
+
+def normalize_screening_attributes(raw_format, raw_language=""):
+    """Separate projection, branded experience, presentation class and audio evidence.
+
+    This is deliberately conservative: missing or ambiguous source labels remain
+    Unknown. The original provider strings are returned unchanged for audit.
+    """
+    raw = str(raw_format or "").strip()
+    lang = str(raw_language or "").strip()
+    text = re.sub(r"\\s+", " ", raw).strip()
+    upper = text.upper()
+
+    projection = "Unknown"
+    if re.search(r"\\b3\\s*D\\b", upper):
+        projection = "3D"
+    elif re.search(r"\\b2\\s*D\\b", upper):
+        projection = "2D"
+
+    experience = "Unknown"
+    experience_patterns = [
+        (r"\\bIMAX\\b", "IMAX"),
+        (r"\\bEPIQ\\b", "EPIQ"),
+        (r"\\bINOX\\s*INSIGNIA\\b|\\bINSIGNIA\\b", "INOX Insignia"),
+        (r"\\bP\\s*\\[?\\s*XL\\s*\\]?\\b|\\bPXL\\b", "P[XL]"),
+        (r"\\bINFINITY\\s*VISION\\b", "Infinity Vision"),
+        (r"\\bSCREEN\\s*X\\b", "ScreenX"),
+        (r"\\b4\\s*DX\\b|\\b4DX\\b", "4DX"),
+        (r"\\bICE\\b", "ICE"),
+        (r"\\bDOLBY\\s* CINEMA\\b", "Dolby Cinema"),
+    ]
+    for pattern, label in experience_patterns:
+        if re.search(pattern, upper):
+            experience = label
+            break
+
+    presentation = "Unknown"
+    if re.search(r"\\bSTANDARD\\b", upper):
+        presentation = "Standard"
+    elif re.search(r"\\bPREMIUM\\b", upper):
+        presentation = "Premium"
+
+    audio = "Unknown"
+    audio_patterns = [
+        (r"\\bDOLBY\\s*ATMOS\\b", "Dolby Atmos"),
+        (r"\\bDTS\\s*:?\\s*X\\b", "DTS:X"),
+        (r"\\bAURO\\s*3D\\b", "Auro 3D"),
+        (r"\\bDOLBY\\s*7\\.1\\b", "Dolby 7.1"),
+        (r"\\bDOLBY\\s*5\\.1\\b", "Dolby 5.1"),
+    ]
+    for pattern, label in audio_patterns:
+        if re.search(pattern, upper):
+            audio = label
+            break
+
+    return {
+        "language_raw": lang,
+        "language_normalized": lang if lang else "Unknown",
+        "format_raw": raw,
+        "projection_format": projection,
+        "cinema_experience": experience,
+        "presentation_class": presentation,
+        "audio_technology": audio,
+    }
+
 
 def normalize_venue(value):
     value = (value or "").lower()
@@ -512,13 +585,20 @@ def main():
                 ) if confirmed_booked + int(summary.get("available", 0) or 0) else None
                 con.execute("""INSERT OR REPLACE INTO show_snapshots
                   (run_id,show_id,show_date,platform,venue_id,venue_name,screen,starts_at,
-                   language,format,min_price,max_price,currency,total,available,booked,
-                   unknown,occupancy_pct,priced_booked_seats,estimated_face_value,
-                   missing_booked_prices)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   language,format,language_raw,language_normalized,format_raw,
+                   projection_format,cinema_experience,presentation_class,audio_technology,
+                   min_price,max_price,currency,total,available,booked,unknown,occupancy_pct,
+                   priced_booked_seats,estimated_face_value,missing_booked_prices)
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                   (run_id,sid,show_day,platform,venue.get("id"),venue.get("name"),
                    venue.get("screen"),show.get("starts_at"),show.get("language"),
-                   show.get("format"),price.get("min"),price.get("max"),price.get("currency"),
+                   show.get("format"),*[
+                       normalize_screening_attributes(show.get("format"), show.get("language"))[k]
+                       for k in ("language_raw","language_normalized","format_raw",
+                                 "projection_format","cinema_experience","presentation_class",
+                                 "audio_technology")
+                   ],
+                   price.get("min"),price.get("max"),price.get("currency"),
                    summary.get("total"),summary.get("available"),confirmed_booked,
                    by_status.get("unknown",0),show_occupancy,
                    len(booked_priced),face_value,len(booked_missing)))
