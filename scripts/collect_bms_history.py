@@ -258,6 +258,79 @@ def build_category_reports(con, run_id):
         gross.append(x)
     return catalog,mappings,sorted(gross,key=lambda x:(x["platform"],x["venue_name"] or ""))
 
+def build_class_sales_reports(con, run_id):
+    """Accept class-level sales only when source counts reconcile to seat statuses."""
+    categories = con.execute("""
+      SELECT c.platform,c.show_id,c.category_code,c.category_name,c.ticket_price,
+             c.available,c.total,c.currency,s.venue_id,s.venue_name,s.show_date,s.starts_at
+      FROM show_category_prices c
+      JOIN show_snapshots s ON s.run_id=c.run_id AND s.platform=c.platform AND s.show_id=c.show_id
+      WHERE c.run_id=? ORDER BY c.platform,c.show_id,c.category_index
+    """, (run_id,)).fetchall()
+    grouped = {}
+    for platform, show_id, code, status, count in con.execute("""
+      SELECT platform,show_id,area_code,status,COUNT(*) FROM seat_snapshots
+      WHERE run_id=? GROUP BY platform,show_id,area_code,status
+    """, (run_id,)):
+        grouped.setdefault((platform,show_id,str(code or "")), {})[status] = count
+    code_counts = {}
+    for row in categories:
+        code = str(row[2] or "").strip()
+        if code:
+            key = (row[0],row[1],code)
+            code_counts[key] = code_counts.get(key,0) + 1
+    rows, venue_totals = [], {}
+    for row in categories:
+        platform,show_id,code,name,price,available,total,currency,venue_id,venue_name,day,starts = row
+        code = str(code or "").strip()
+        area = grouped.get((platform,show_id,code), {}) if code else {}
+        reason, sold = "missing_explicit_class_code", None
+        if code and code_counts.get((platform,show_id,code),0) != 1:
+            reason = "ambiguous_class_code"
+        elif not isinstance(price,(int,float)) or price <= 0:
+            reason = "invalid_face_value"
+        elif not isinstance(total,int) or not isinstance(available,int):
+            reason = "source_class_counts_unavailable"
+        elif total < 0 or available < 0 or available > total:
+            reason = "invalid_source_class_counts"
+        elif not area:
+            reason = "class_code_not_found_in_seat_map"
+        elif any(x not in ("available","booked") for x in area):
+            reason = "seat_map_contains_unknown_or_nonstandard_status"
+        else:
+            source_sold = total - available
+            if sum(area.values()) != total:
+                reason = "source_total_does_not_match_seat_map"
+            elif area.get("available",0) != available:
+                reason = "source_available_does_not_match_seat_map"
+            elif area.get("booked",0) != source_sold:
+                reason = "source_sold_does_not_match_seat_map"
+            else:
+                reason, sold = "verified_source_class_counts_reconciled", source_sold
+                key = (platform,venue_id,venue_name)
+                item = venue_totals.setdefault(key,{"platform":platform,"venue_id":venue_id,
+                    "venue_name":venue_name,"verified_categories":0,"verified_sold_seats":0,
+                    "verified_face_value":0.0})
+                item["verified_categories"] += 1
+                item["verified_sold_seats"] += sold
+                item["verified_face_value"] += sold * float(price)
+        rows.append({"platform":platform,"show_id":show_id,"venue_id":venue_id,
+            "venue_name":venue_name,"show_date":day,"starts_at":starts,
+            "category_code":code,"category_name":name,"ticket_face_value":price,
+            "source_total":total,"source_available":available,"source_sold":sold,
+            "seat_map_area_seats":sum(area.values()) if area else None,
+            "seat_map_available":area.get("available") if area else None,
+            "seat_map_booked":area.get("booked") if area else None,"currency":currency,
+            "mapping_status":"verified" if sold is not None else "unverified",
+            "verification_reason":reason,"gross":round(sold*float(price),2) if sold is not None else None})
+    gross = []
+    for item in venue_totals.values():
+        item["verified_face_value"] = round(item["verified_face_value"],2)
+        item["basis"] = "provider_class_sold_count_x_face_value_reconciled_to_seat_map"
+        item["excludes"] = ["taxes","GST","convenience_fees","booking_charges"]
+        gross.append(item)
+    return rows, sorted(gross,key=lambda x:(x["platform"],x["venue_name"] or ""))
+
 def build_platform_breakdown(con, run_id):
     result = {}
     platforms = [r[0] for r in con.execute(
@@ -523,10 +596,13 @@ def main():
         "seat_movements":con.execute("SELECT COUNT(*) FROM seat_movements").fetchone()[0]
     }
     category_catalog, seat_category_mapping, verified_gross_by_venue = build_category_reports(con, run_id)
+    class_sales_reconciliation, class_sales_gross_by_venue = build_class_sales_reports(con, run_id)
     con.close()
     (out/"category_catalog.json").write_text(json.dumps(category_catalog,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"seat_category_mapping.json").write_text(json.dumps(seat_category_mapping,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"verified_gross_by_venue.json").write_text(json.dumps(verified_gross_by_venue,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (out/"class_sales_reconciliation.json").write_text(json.dumps(class_sales_reconciliation,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (out/"class_sales_gross_by_venue.json").write_text(json.dumps(class_sales_gross_by_venue,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
     missing_total = sum(len(x.get("missing_seat_maps",[])) for x in date_results)
     summary = {
@@ -550,7 +626,10 @@ def main():
         "verified_seat_category_mappings":sum(1 for x in seat_category_mapping if x["mapping_status"]=="verified"),
         "verified_gross_by_venue_records":len(verified_gross_by_venue),
         "unmatched_seat_category_mappings":sum(1 for x in seat_category_mapping if x["mapping_status"]!="verified"),
-        "gross_methodology":{"verified_report":"confirmed booked seats multiplied by uniquely matched positive category face value","legacy_estimated_face_value_inr":"per-seat price sum only; not verified gross","fees_excluded":["taxes","GST","convenience_fees","booking_charges"]},
+        "gross_methodology":{"method_1":"confirmed booked seats multiplied by uniquely matched positive show-specific category face value","method_2":"provider class sold count multiplied by show-specific face value, accepted only when explicit class code and source total/available counts reconcile exactly to captured seat-map statuses","method_2_is_independent_not_additive":true,"legacy_estimated_face_value_inr":"per-seat price sum only; not verified gross","fees_excluded":["taxes","GST","convenience_fees","booking_charges"]},
+        "method_2_verified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]=="verified"),
+        "method_2_unverified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]!="verified"),
+        "method_2_verified_gross_by_venue_records":len(class_sales_gross_by_venue),
         "occupancy_pct":round(100*totals["booked"]/(totals["booked"]+totals["available"]),2)
             if totals["booked"]+totals["available"] else None,
         "estimated_face_value_inr":round(totals["estimated_face_value"],2),
