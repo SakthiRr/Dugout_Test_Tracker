@@ -21,7 +21,9 @@ CREATE TABLE IF NOT EXISTS collection_runs (
 CREATE TABLE IF NOT EXISTS show_snapshots (
   run_id TEXT NOT NULL, show_id TEXT NOT NULL, show_date TEXT NOT NULL,
   platform TEXT, venue_id TEXT, venue_name TEXT, screen TEXT, starts_at TEXT,
-  language TEXT, format TEXT, language_raw TEXT, language_normalized TEXT, format_raw TEXT,\n  projection_format TEXT, cinema_experience TEXT, presentation_class TEXT, audio_technology TEXT,\n  min_price REAL, max_price REAL, currency TEXT,
+  language TEXT, format TEXT, language_raw TEXT, language_normalized TEXT, format_raw TEXT,
+  projection_format TEXT, cinema_experience TEXT, screen_raw TEXT, presentation_class TEXT, audio_technology TEXT,
+  min_price REAL, max_price REAL, currency TEXT,
   total INTEGER, available INTEGER, booked INTEGER, unknown INTEGER,
   occupancy_pct REAL, priced_booked_seats INTEGER DEFAULT 0,
   estimated_face_value REAL, missing_booked_prices INTEGER DEFAULT 0,
@@ -587,7 +589,7 @@ def main():
                 con.execute("""INSERT OR REPLACE INTO show_snapshots
                   (run_id,show_id,show_date,platform,venue_id,venue_name,screen,starts_at,
                    language,format,language_raw,language_normalized,format_raw,
-                   projection_format,cinema_experience,presentation_class,audio_technology,
+                   projection_format,cinema_experience,screen_raw,presentation_class,audio_technology,
                    min_price,max_price,currency,total,available,booked,unknown,occupancy_pct,
                    priced_booked_seats,estimated_face_value,missing_booked_prices)
                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
