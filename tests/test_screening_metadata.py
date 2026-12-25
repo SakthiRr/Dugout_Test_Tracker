@@ -56,7 +56,7 @@ class ScreeningMetadataTests(unittest.TestCase):
                     ]}}}
                 }
             }
-            (root / "bms_categories.jsonl").write_text(json.dumps(raw) + "\\n", encoding="utf-8")
+            (root / "bms_categories.jsonl").write_text(json.dumps(raw) + "\n", encoding="utf-8")
             index = load_source_metadata(root)
             show = {"platform": "bms", "refs": {"venue_code": "PVPZ", "session_id": "42919"}}
             result = source_metadata_for_show(show, index)
@@ -72,7 +72,7 @@ class ScreeningMetadataTests(unittest.TestCase):
                 "premium_label_raw": "ATMOS", "subtitle_raw": "",
                 "language_candidates": {}
             }
-            (root / "district_showtime_raw.jsonl").write_text(json.dumps(raw) + "\\n", encoding="utf-8")
+            (root / "district_showtime_raw.jsonl").write_text(json.dumps(raw) + "\n", encoding="utf-8")
             index = load_source_metadata(root)
             show = {"platform": "district", "refs": {"cinema_id": "1020774", "session_id": "82645"}}
             result = source_metadata_for_show(show, index)
