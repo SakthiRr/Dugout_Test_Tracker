@@ -295,8 +295,29 @@ def _dugout_district_diag(record: dict[str, Any]) -> None:
         source = source.replace(old, new, 1)
     elif '"source_data": area' not in source:
         raise SystemExit("SeatFinder District category parser changed; refusing unsafe patch")
+    # District's naive showTime values are UTC, not IST. Run #35 confirmed
+    # this against the epoch embedded in 86 composite session IDs (86/86 exact
+    # matches) and the local-time bucket tags (86/86 match after +05:30).
+    # Preserve explicitly timezone-aware values unchanged.
+    timezone_patch = r'''
+from datetime import datetime as _DugoutDatetime, timezone as _DugoutTimezone
+
+_dugout_original_ist_iso = _ist_iso
+
+def _ist_iso(value, fallback_date=None):
+    if isinstance(value, str):
+        try:
+            raw_dt = _DugoutDatetime.fromisoformat(value.strip())
+        except (TypeError, ValueError):
+            raw_dt = None
+        if raw_dt is not None and raw_dt.tzinfo is None:
+            return raw_dt.replace(tzinfo=_DugoutTimezone.utc).astimezone(IST).isoformat()
+    return _dugout_original_ist_iso(value, fallback_date)
+'''
+    if "_dugout_original_ist_iso" not in source:
+        source += "\n" + timezone_patch
     path.write_text(source, encoding="utf-8")
-    print(f"Patched District raw showtime diagnostics and category evidence in {path}")
+    print(f"Patched District UTC-naive showtime conversion and diagnostics in {path}")
 
 
 patch_models()
