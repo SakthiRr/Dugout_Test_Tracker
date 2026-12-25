@@ -186,6 +186,21 @@ jobs:
             --layouts output/diagnostics/bms_seat_layouts.jsonl \
             --output output/bms_area_price_audit.json
 
+      - name: Probe BMS per-seat price data from the browser seat-map scene
+        if: always() && hashFiles('output/discovery/*.json') != ''
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          DUGOUT_BMS_BROWSER_PROXY: socks5://127.0.0.1:1056
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python scripts/probe_bms_konva_seats.py \
+            --discovery output/discovery \
+            --max-shows 1 \
+            --output output/diagnostics/bms_canvas_seats.jsonl \
+            --summary output/diagnostics/bms_canvas_probe_summary.json
+
       - name: Stop WARP proxy
         if: always()
         run: |
