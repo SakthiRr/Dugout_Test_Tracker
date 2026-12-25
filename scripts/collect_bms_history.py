@@ -108,7 +108,7 @@ def migrate_schema(con):
     show_cols_now = {r[1] for r in con.execute("PRAGMA table_info(show_snapshots)")}
     screening_columns = {
         "language_raw": "TEXT", "language_normalized": "TEXT", "format_raw": "TEXT",
-        "projection_format": "TEXT", "cinema_experience": "TEXT",
+        "projection_format": "TEXT", "cinema_experience": "TEXT", "screen_raw": "TEXT",
         "presentation_class": "TEXT", "audio_technology": "TEXT",
     }
     for column, sql_type in screening_columns.items():
@@ -170,7 +170,7 @@ def warning_key(warning):
 def is_expected_warning(warning):
     return warning.get("code") == "DATE_NOT_OPEN"
 
-def normalize_screening_attributes(raw_format, raw_language=""):
+def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
     """Separate projection, branded experience, presentation class and audio evidence.
 
     This is deliberately conservative: missing or ambiguous source labels remain
@@ -179,7 +179,7 @@ def normalize_screening_attributes(raw_format, raw_language=""):
     raw = str(raw_format or "").strip()
     lang = str(raw_language or "").strip()
     text = re.sub(r"\\s+", " ", raw).strip()
-    upper = text.upper()
+    screen = str(raw_screen or "").strip()\n    combined = (text + " " + screen).strip()\n    upper = combined.upper()
 
     projection = "Unknown"
     if re.search(r"\\b3\\s*D\\b", upper):
@@ -197,7 +197,7 @@ def normalize_screening_attributes(raw_format, raw_language=""):
         (r"\\bSCREEN\\s*X\\b", "ScreenX"),
         (r"\\b4\\s*DX\\b|\\b4DX\\b", "4DX"),
         (r"\\bICE\\b", "ICE"),
-        (r"\\bDOLBY\\s* CINEMA\\b", "Dolby Cinema"),
+        (r"\\bDOLBY\\s*CINEMA\\b", "Dolby Cinema"),
     ]
     for pattern, label in experience_patterns:
         if re.search(pattern, upper):
@@ -226,7 +226,7 @@ def normalize_screening_attributes(raw_format, raw_language=""):
     return {
         "language_raw": lang,
         "language_normalized": lang if lang else "Unknown",
-        "format_raw": raw,
+        "format_raw": raw,\n        "screen_raw": screen,
         "projection_format": projection,
         "cinema_experience": experience,
         "presentation_class": presentation,
@@ -589,13 +589,13 @@ def main():
                    projection_format,cinema_experience,presentation_class,audio_technology,
                    min_price,max_price,currency,total,available,booked,unknown,occupancy_pct,
                    priced_booked_seats,estimated_face_value,missing_booked_prices)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                   (run_id,sid,show_day,platform,venue.get("id"),venue.get("name"),
                    venue.get("screen"),show.get("starts_at"),show.get("language"),
                    show.get("format"),*[
-                       normalize_screening_attributes(show.get("format"), show.get("language"))[k]
+                       normalize_screening_attributes(show.get("format"), show.get("language"), venue.get("screen"))[k]
                        for k in ("language_raw","language_normalized","format_raw",
-                                 "projection_format","cinema_experience","presentation_class",
+                                 "projection_format","cinema_experience","screen_raw","presentation_class",
                                  "audio_technology")
                    ],
                    price.get("min"),price.get("max"),price.get("currency"),
