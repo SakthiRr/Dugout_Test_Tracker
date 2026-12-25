@@ -286,9 +286,10 @@ def _dugout_district_diag(record: dict[str, Any]) -> None:
                             "language", "lang", "langName", "languageName",
                             "audioLanguage", "audio_language", "subtitleLanguage",
                             "subtitle_language", "contentLanguage", "content_language",
-                            "movieLanguage", "movie_language", "lng", "lngName"
+                            "movieLanguage", "movie_language", "lng", "lngName",
+                            "subtitle", "mid", "mcd", "sType", "premiumLabel"
                         )
-                        if session.get(key) not in (None, "")
+                        if session.get(key) not in (None, "", [], {})
                     },
                 })'''
     if session_anchor not in source:
