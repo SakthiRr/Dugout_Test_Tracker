@@ -260,13 +260,13 @@ def _dugout_district_diag(record: dict[str, Any]) -> None:
     if count >= limit:
         return
     with target.open("a", encoding="utf-8") as handle:
-        handle.write(_dugout_json.dumps(record, ensure_ascii=False, default=str) + "\\n")
+        handle.write(_dugout_json.dumps(record, ensure_ascii=False, default=str) + "\n")
 '''
     anchor = "IST = timezone(timedelta(hours=5, minutes=30))"
     if anchor not in source:
         raise SystemExit("SeatFinder District timezone anchor changed; refusing diagnostic patch")
     if "_dugout_district_diag" not in source:
-        source = source.replace(anchor, diagnostic_helpers + "\\n" + anchor, 1)
+        source = source.replace(anchor, diagnostic_helpers + "\n" + anchor, 1)
     session_anchor = '''                sid = str(session.get("sid") or "")'''
     session_replacement = '''                sid = str(session.get("sid") or "")
                 _dugout_district_diag({
