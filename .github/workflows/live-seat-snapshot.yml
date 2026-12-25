@@ -187,8 +187,8 @@ jobs:
             --output output/bms_area_price_audit.json
 
       - name: Build separate BMS venue-estimated gross report
-        if: always() && hashFiles('output/bms_area_price_audit.json') != '' && hashFiles('data/tracker.sqlite3') != ''
-        run: python scripts/build_bms_estimated_gross.py --audit output/bms_area_price_audit.json --database data/tracker.sqlite3 --output output/bms_estimated_gross_by_venue.json
+        if: always() && hashFiles('output/bms_area_price_audit.json') != '' && hashFiles('output/seat_category_mapping.json') != '' && hashFiles('data/tracker.sqlite3') != ''
+        run: python scripts/build_bms_estimated_gross.py --audit output/bms_area_price_audit.json --verified-mappings output/seat_category_mapping.json --database data/tracker.sqlite3 --output output/bms_estimated_gross_by_venue.json
 
       - name: Stop WARP proxy
         if: always()
