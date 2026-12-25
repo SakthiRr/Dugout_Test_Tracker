@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from collect_bms_history import migrate_schema, category_match_for_area, build_seat_key
+from collect_bms_history import migrate_schema, category_match_for_area, build_seat_key, build_class_sales_reports
 
 
 LEGACY_SCHEMA = """
@@ -198,6 +198,35 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
         match, method = category_match_for_area("X", "GOLD", categories)
         self.assertIsNone(match)
         self.assertEqual(method, "ambiguous_area_code")
+
+    def test_method_2_requires_exact_source_counts_and_seat_map_reconciliation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            con = sqlite3.connect(Path(tmp) / "method2.db")
+            migrate_schema(con)
+            con.execute("INSERT INTO collection_runs(run_id,captured_at) VALUES('r1','2026-12-24T00:00:00Z')")
+            con.execute("""INSERT INTO show_snapshots
+                (run_id,show_id,show_date,platform,venue_id,venue_name,starts_at)
+                VALUES('r1','show-1','2026-12-25','district','venue-1','Test Cinema','2026-12-25T10:00:00+05:30')""")
+            con.execute("""INSERT INTO show_category_prices
+                (run_id,platform,show_id,category_index,category_code,category_name,ticket_price,available,total)
+                VALUES('r1','district','show-1',0,'A','GOLD',200,2,5)""")
+            for n, status in enumerate(("booked","booked","booked","available","available"), 1):
+                key = chr(31).join(("","A","GOLD","A",str(n),f"A{n}",str(n)))
+                con.execute("""INSERT INTO seat_snapshots
+                    (run_id,platform,show_id,seat_key,seat_label,status,area_code,area_name)
+                    VALUES('r1','district','show-1',?,?,?,'A','GOLD')""",
+                    (key,f"A{n}",status))
+            rows, gross = build_class_sales_reports(con, "r1")
+            self.assertEqual(rows[0]["mapping_status"], "verified")
+            self.assertEqual(rows[0]["source_sold"], 3)
+            self.assertEqual(rows[0]["gross"], 600.0)
+            self.assertEqual(gross[0]["verified_sold_seats"], 3)
+            con.execute("UPDATE show_category_prices SET available=1 WHERE run_id='r1'")
+            rows, gross = build_class_sales_reports(con, "r1")
+            self.assertEqual(rows[0]["mapping_status"], "unverified")
+            self.assertEqual(rows[0]["verification_reason"], "source_available_does_not_match_seat_map")
+            self.assertEqual(gross, [])
+            con.close()
 
     def test_category_evidence_columns_migrate_existing_database(self):
         with tempfile.TemporaryDirectory() as tmp:
