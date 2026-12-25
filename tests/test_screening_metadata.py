@@ -1,6 +1,14 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from scripts.collect_bms_history import normalize_language_label, normalize_screening_attributes
+from scripts.collect_bms_history import (
+    load_source_metadata,
+    normalize_language_label,
+    normalize_screening_attributes,
+    source_metadata_for_show,
+)
 
 
 class ScreeningMetadataTests(unittest.TestCase):
@@ -33,6 +41,43 @@ class ScreeningMetadataTests(unittest.TestCase):
         result = normalize_screening_attributes("Tamil 3D", "Tamil", "", "")
         self.assertEqual(result["subtitle_language_normalized"], "Unknown")
         self.assertEqual(result["subtitle_language_raw"], "")
+
+    def test_bms_bottom_sheet_diagnostic_is_joined_by_venue_and_session(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            raw = {
+                "venue_code": "PVPZ",
+                "session_id": "42919",
+                "raw_show": {
+                    "customGestureCTA": {"additionalData": {"bottomSheetData": {"widgets": [
+                        {"variableData": {"format": "English • MS INFVSN 3D",
+                                          "subtitleLang": "Subtitle language:",
+                                          "subtitleText": "English"}}
+                    ]}}}
+                }
+            }
+            (root / "bms_categories.jsonl").write_text(json.dumps(raw) + "\\n", encoding="utf-8")
+            index = load_source_metadata(root)
+            show = {"platform": "bms", "refs": {"venue_code": "PVPZ", "session_id": "42919"}}
+            result = source_metadata_for_show(show, index)
+            self.assertEqual(result["format_raw"], "English • MS INFVSN 3D")
+            self.assertEqual(result["subtitle_raw"], "English")
+
+    def test_district_diagnostic_is_joined_by_cinema_and_session(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            raw = {
+                "cinema_id": "1020774", "session_id": "82645",
+                "audi_raw": "SCREEN 1 4K DOLBY ATMOS", "screen_format_raw": "MS INFINITY VISION 3D",
+                "premium_label_raw": "ATMOS", "subtitle_raw": "",
+                "language_candidates": {}
+            }
+            (root / "district_showtime_raw.jsonl").write_text(json.dumps(raw) + "\\n", encoding="utf-8")
+            index = load_source_metadata(root)
+            show = {"platform": "district", "refs": {"cinema_id": "1020774", "session_id": "82645"}}
+            result = source_metadata_for_show(show, index)
+            self.assertEqual(result["audi_raw"], "SCREEN 1 4K DOLBY ATMOS")
+            self.assertEqual(result["screen_format_raw"], "MS INFINITY VISION 3D")
 
 
 if __name__ == "__main__":
