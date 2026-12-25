@@ -197,7 +197,7 @@ def normalize_screening_attributes(raw_format, raw_language="", raw_screen=""):
         (r"\bIMAX\b", "IMAX"),
         (r"\bEPIQ\b", "EPIQ"),
         (r"\bINOX\s*INSIGNIA\b|\bINSIGNIA\b", "INOX Insignia"),
-        (r"\bP\s*\[?\s*XL\s*\]?\b|\bPXL\b", "P[XL]"),
+        (r"\bP\s*\[?\s*XL\s*\]?|\bPXL\b", "P[XL]"),
         (r"\bINFINITY\s*VISION\b", "Infinity Vision"),
         (r"\bSCREEN\s*X\b", "ScreenX"),
         (r"\b4\s*DX\b|\b4DX\b", "4DX"),
