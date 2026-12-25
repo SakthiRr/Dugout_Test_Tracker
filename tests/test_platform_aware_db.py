@@ -282,6 +282,14 @@ class PlatformAwareDatabaseTests(unittest.TestCase):
         self.assertEqual(got["presentation_class"], "Unknown")
         self.assertEqual(got["audio_technology"], "Unknown")
 
+    def test_recognizes_premium_experience_aliases(self):
+        from collect_bms_history import normalize_screening_attributes
+        pxl = normalize_screening_attributes("P[XL] 2D", "Tamil")
+        self.assertEqual(pxl["cinema_experience"], "P[XL]")
+        self.assertEqual(pxl["projection_format"], "2D")
+        epiq = normalize_screening_attributes("EPIQ", "Tamil")
+        self.assertEqual(epiq["cinema_experience"], "EPIQ")
+
     def test_experience_without_projection_does_not_infer_3d(self):
         from collect_bms_history import normalize_screening_attributes
         got = normalize_screening_attributes("4DX", "English")
