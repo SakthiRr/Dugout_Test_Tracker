@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/collect_bms_history.py"
+      - "scripts/patch_seatfinder_bms.py"
       - "tests/**"
       - ".github/workflows/screening-metadata-tests.yml"
   workflow_dispatch:
@@ -24,5 +25,5 @@ jobs:
           python-version: "3.12"
       - name: Compile collector and run database tests
         run: |
-          python -m py_compile scripts/collect_bms_history.py
+          python -m py_compile scripts/collect_bms_history.py scripts/patch_seatfinder_bms.py
           PYTHONPATH=scripts python -m unittest discover -s tests -v
