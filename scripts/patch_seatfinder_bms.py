@@ -279,6 +279,17 @@ def _dugout_district_diag(record: dict[str, Any]) -> None:
                     "audi": session.get("audi"),
                     "screen_format": session.get("scrnFmt"),
                     "tags": session.get("tags"),
+                    "session_keys": sorted(str(k) for k in session.keys()),
+                    "language_candidates": {
+                        key: session.get(key)
+                        for key in (
+                            "language", "lang", "langName", "languageName",
+                            "audioLanguage", "audio_language", "subtitleLanguage",
+                            "subtitle_language", "contentLanguage", "content_language",
+                            "movieLanguage", "movie_language", "lng", "lngName"
+                        )
+                        if session.get(key) not in (None, "")
+                    },
                 })'''
     if session_anchor not in source:
         raise SystemExit("SeatFinder District session-time anchor changed; refusing diagnostic patch")
