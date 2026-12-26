@@ -1,5 +1,4 @@
 name: Metadata Endpoint Probe
-
 on:
   workflow_dispatch:
     inputs:
@@ -23,18 +22,12 @@ on:
         required: true
         default: "both"
         type: choice
-        options:
-          - both
-          - bms
-          - district
-
+        options: [both, bms, district]
 permissions:
   contents: read
-
 concurrency:
   group: metadata-endpoint-probe
   cancel-in-progress: false
-
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -42,23 +35,19 @@ jobs:
     steps:
       - name: Checkout tracker
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Set up Go for optional WARP route
         uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
-
       - name: Install WARP tools
         run: |
           go install github.com/ViRb3/wgcf/v2@v2.3.1
           go install github.com/windtf/wireproxy/cmd/wireproxy@v1.1.3
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-
       - name: Try verified WARP route (optional)
         id: warp
         continue-on-error: true
@@ -79,24 +68,19 @@ jobs:
           echo "$!" > wireproxy.pid
           for i in $(seq 1 24); do
             if curl --silent --show-error --fail --connect-timeout 3 --max-time 8 --socks5-hostname 127.0.0.1:1056 https://www.cloudflare.com/cdn-cgi/trace -o trace.txt; then
-              if grep -q "^warp=on$" trace.txt; then
-                touch ../warp-ready
-                echo "Verified WARP route."
-                exit 0
-              fi
+              if grep -q "^warp=on$" trace.txt; then touch ../warp-ready; echo "Verified WARP route."; exit 0; fi
             fi
             sleep 2
           done
           echo "WARP unavailable; attempting direct collection."
           cat wireproxy.log || true
           exit 1
-
-      - name: Install pinned SeatFinder and preserve raw provider responses
+      - name: Install pinned SeatFinder and probe dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+          python -m pip install "requests[socks]==2.32.3"
           python scripts/patch_seatfinder_bms.py
-
       - name: Capture provider responses
         env:
           MOVIE: ${{ inputs.movie }}
@@ -108,32 +92,30 @@ jobs:
           DUGOUT_DISTRICT_DIAGNOSTICS_LIMIT: "2000"
         run: |
           mkdir -p output/diagnostics output/discovery output/snapshots
-          if [ -f warp-ready ]; then
-            export SEATFINDER_PROXY=socks5h://127.0.0.1:1056
-            echo "Using verified WARP proxy."
+          if [ -f warp-ready ]; then export SEATFINDER_PROXY=socks5h://127.0.0.1:1056; echo "Using verified WARP proxy."; else unset SEATFINDER_PROXY; echo "Using direct connection."; fi
+          python scripts/collect_bms_history.py --city "$CITY" --movie "$MOVIE" --date "$SHOW_DATE" --platform "$PLATFORM" --output output --database /tmp/metadata-probe.sqlite3
+      - name: Probe District language and format groups directly
+        if: always()
+        env:
+          SHOW_DATE: ${{ inputs.date }}
+        run: |
+          if [ -f warp-ready ]; then export SEATFINDER_PROXY=socks5h://127.0.0.1:1056; fi
+          DISCOVERY="output/discovery/${SHOW_DATE}.json"
+          if [ -s "$DISCOVERY" ]; then
+            python scripts/probe_district_groups_v2.py --discovery "$DISCOVERY" --output output/district_language_group_probe_v2.json --raw-dir output/district_group_raw
           else
-            unset SEATFINDER_PROXY
-            echo "Using direct connection."
+            mkdir -p output
+            echo '{"report_type":"district_language_format_group_probe_v2","page":{"status":"not_run_no_discovery_artifact"}}' > output/district_language_group_probe_v2.json
+            echo "No discovery artifact; District group probe skipped."
           fi
-          python scripts/collect_bms_history.py \
-            --city "$CITY" --movie "$MOVIE" --date "$SHOW_DATE" \
-            --platform "$PLATFORM" --output output \
-            --database /tmp/metadata-probe.sqlite3
-
-      - name: Build metadata probe report
+      - name: Build legacy raw metadata probe report
         if: always()
         run: |
-          python scripts/probe_metadata_endpoints.py \
-            --diagnostics output/diagnostics \
-            --output output/metadata_endpoint_probe.json
-
+          python scripts/probe_metadata_endpoints.py --diagnostics output/diagnostics --output output/metadata_endpoint_probe.json
       - name: Stop WARP proxy
         if: always()
         run: |
-          if [ -f warp-test/wireproxy.pid ]; then
-            kill "$(cat warp-test/wireproxy.pid)" || true
-          fi
-
+          if [ -f warp-test/wireproxy.pid ]; then kill "$(cat warp-test/wireproxy.pid)" || true; fi
       - name: Upload metadata probe and raw evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -141,6 +123,8 @@ jobs:
           name: dugout-metadata-endpoint-probe
           path: |
             output/metadata_endpoint_probe.json
+            output/district_language_group_probe_v2.json
+            output/district_group_raw/**
             output/diagnostics/*.jsonl
             output/discovery/*.json
             output/screening_attributes.json
