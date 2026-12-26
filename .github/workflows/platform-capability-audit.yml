@@ -1,0 +1,144 @@
+name: Platform Capability Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      movie:
+        description: Movie title to inspect on both platforms
+        required: true
+        default: "Avengers: Doomsday"
+        type: string
+      city:
+        description: City to inspect
+        required: true
+        default: "Chennai"
+        type: string
+      date:
+        description: Collection date (YYYY-MM-DD or earliest)
+        required: true
+        default: "2026-12-26"
+        type: string
+      platform:
+        description: Platform source
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - bms
+          - district
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-capability-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout tracker
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Go for WARP
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+
+      - name: Install pinned WARP tools
+        run: |
+          go install github.com/ViRb3/wgcf/v2@v2.3.1
+          go install github.com/windtf/wireproxy/cmd/wireproxy@v1.1.3
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Start temporary Cloudflare WARP SOCKS5 route
+        timeout-minutes: 6
+        run: |
+          set -Eeuo pipefail
+          mkdir -p warp-test
+          cd warp-test
+          timeout 60s wgcf register --accept-tos
+          timeout 30s wgcf generate
+          test -s wgcf-profile.conf
+          cat > wireproxy.conf <<EOF
+          WGConfig = $PWD/wgcf-profile.conf
+          [Socks5]
+          BindAddress = 127.0.0.1:1056
+          EOF
+          wireproxy -c wireproxy.conf > wireproxy.log 2>&1 &
+          echo "$!" > wireproxy.pid
+          for i in $(seq 1 24); do
+            if curl --silent --show-error --fail --connect-timeout 3 --max-time 8 --socks5-hostname 127.0.0.1:1056 https://www.cloudflare.com/cdn-cgi/trace -o trace.txt; then
+              if grep -q "^warp=on$" trace.txt; then
+                echo "WARP route verified."
+                exit 0
+              fi
+            fi
+            sleep 2
+          done
+          cat wireproxy.log
+          exit 1
+
+      - name: Install read-only SeatFinder and preserve raw provider responses
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+          python scripts/patch_seatfinder_bms.py
+
+      - name: Capture selected movie and date from both platforms
+        env:
+          MOVIE: ${{ inputs.movie }}
+          CITY: ${{ inputs.city }}
+          SHOW_DATE: ${{ inputs.date }}
+          PLATFORM: ${{ inputs.platform }}
+          SEATFINDER_PROXY: socks5h://127.0.0.1:1056
+          DUGOUT_BMS_DIAGNOSTICS_DIR: output/diagnostics
+          DUGOUT_BMS_DIAGNOSTICS_LIMIT: "1000"
+          DUGOUT_DISTRICT_DIAGNOSTICS_LIMIT: "2000"
+        run: |
+          mkdir -p output/diagnostics output/discovery output/snapshots
+          python scripts/collect_bms_history.py \
+            --city "$CITY" \
+            --movie "$MOVIE" \
+            --date "$SHOW_DATE" \
+            --platform "$PLATFORM" \
+            --output output \
+            --database /tmp/platform-audit.sqlite3
+
+      - name: Build raw field capability inventory
+        if: always()
+        run: |
+          if [ -d output/diagnostics ]; then
+            python scripts/audit_platform_capabilities.py --diagnostics output/diagnostics --output output/platform_capability_audit.json
+          else
+            mkdir -p output
+            printf '{"error":"No diagnostics directory was produced"}\n' > output/platform_capability_audit.json
+          fi
+
+      - name: Stop WARP proxy
+        if: always()
+        run: |
+          if [ -f warp-test/wireproxy.pid ]; then
+            kill "$(cat warp-test/wireproxy.pid)" || true
+          fi
+
+      - name: Upload capability audit and raw evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dugout-platform-capability-audit
+          path: |
+            output/platform_capability_audit.json
+            output/diagnostics/*.jsonl
+            output/discovery/*.json
+            output/screening_attributes.json
+          if-no-files-found: warn
+          retention-days: 90
