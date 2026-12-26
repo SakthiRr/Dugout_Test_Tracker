@@ -1,0 +1,67 @@
+name: Language Project Audit (District + BMS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: "Show date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-27"
+        type: string
+      city:
+        description: "City slug"
+        required: true
+        default: "chennai"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: language-project-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET_DATE: ${{ inputs.target_date }}
+      CITY: ${{ inputs.city }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Checkout Dugout test repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Clone the public BMS scraper project
+        run: |
+          git clone --depth 1 https://github.com/m0han-r/bookmyshow-mcp-webscraper.git /tmp/bms-project
+          echo "BMS_PROJECT_COMMIT=$(git -C /tmp/bms-project rev-parse HEAD)" >> "$GITHUB_ENV"
+          python -m pip install --upgrade pip
+          python -m pip install -r /tmp/bms-project/requirements.txt
+          python -m pip install -e /tmp/bms-project
+
+      - name: Record District project revision
+        run: |
+          git clone --depth 1 https://github.com/aculix/ticket-monitoring.git /tmp/district-project
+          echo "DISTRICT_PROJECT_COMMIT=$(git -C /tmp/district-project rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "District reference project commit: $DISTRICT_PROJECT_COMMIT"
+          echo "BMS reference project commit: $BMS_PROJECT_COMMIT"
+
+      - name: Run low-volume language discovery and show matching audit
+        run: python scripts/language_project_audit.py
+
+      - name: Upload experiment results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: language-project-audit-${{ inputs.target_date }}
+          path: language-project-audit/
+          if-no-files-found: warn
+          retention-days: 14
