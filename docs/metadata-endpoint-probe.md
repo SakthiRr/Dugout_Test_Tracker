@@ -26,3 +26,8 @@ This follows the group-discovery pattern in https://github.com/itsmessk/district
 ## Run
 
 GitHub Actions -> Metadata Endpoint Probe -> Run workflow. The artifact is dugout-metadata-endpoint-probe and includes district_language_group_probe_v2.json and raw District group JSON.
+
+
+## Standalone District probe V3
+
+The workflow now accepts a direct District movie-page URL and runs the District language/format-group probe independently of the SeatFinder/BMS collection step. The probe does not use WARP and saves the initial page HTML, parsed Next.js JSON, and one raw JSON response per discovered `fmtGrpId`. It requests the selected collection date with each group. This allows District evidence to be collected even if BMS returns HTTP 403 or WARP cannot establish a tunnel. The default URL is Avengers: Doomsday in Chennai; replace it with the movie's District page URL for another title/city.
