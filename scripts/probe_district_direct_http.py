@@ -17,7 +17,7 @@ def main():
         r=requests.get(a.url,headers={"User-Agent":"Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36","Accept":"text/html,application/xhtml+xml","Accept-Language":"en-IN,en;q=0.9"},timeout=25)
         report.update({"http_status":r.status_code,"final_url":r.url,"page_bytes":len(r.content),"status":"success" if r.status_code==200 else "blocked_or_http_error"})
         (raw/"district_page.html").write_text(r.text,encoding="utf-8")
-        m=re.search(r"<script[^>]+id=['\\"]__NEXT_DATA__['\\"][^>]*>(.*?)</script>",r.text,re.I|re.S)
+        m=re.search(r"""<script[^>]+id=["']__NEXT_DATA__["'][^>]*>(.*?)</script>""",r.text,re.I|re.S)
         report["next_data_present"]=bool(m)
         if m:
             try:
