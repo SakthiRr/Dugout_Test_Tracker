@@ -146,5 +146,6 @@ jobs:
             output/diagnostics/*.jsonl
             output/discovery/*.json
             output/screening_attributes.json
+            output/movie_language_evidence.json
           if-no-files-found: warn
           retention-days: 90
