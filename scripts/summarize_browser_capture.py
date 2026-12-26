@@ -13,7 +13,7 @@ def main():
     log=Path(a.log).read_text(errors="replace") if Path(a.log).exists() else ""
     low=(html+"\n"+log).lower()
     denied=any(x in low for x in ("access denied","akamai","request blocked","403 forbidden"))
-    next_data=bool(re.search(r'id=["\\']__NEXT_DATA__["\\']',html,re.I))
+    next_data=bool(re.search(r"""id=["']__NEXT_DATA__["']""",html,re.I))
     status="access_denied" if denied else ("page_loaded_with_next_data" if next_data else ("page_loaded_no_next_data" if html else "no_page_capture"))
     result={"route":a.method,"status":status,"browser_exit_code":a.exit_code,"page_bytes":len(html.encode()),"next_data_present":next_data,"access_denied_marker":denied,"network_log_bytes":len(log.encode()),"note":"Page access is not equivalent to successful showtime or seat-map API access."}
     Path(a.output).parent.mkdir(parents=True,exist_ok=True)
