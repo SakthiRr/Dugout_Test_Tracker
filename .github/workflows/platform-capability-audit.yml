@@ -59,7 +59,9 @@ jobs:
           go install github.com/windtf/wireproxy/cmd/wireproxy@v1.1.3
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Start temporary Cloudflare WARP SOCKS5 route
+      - name: Try temporary Cloudflare WARP SOCKS5 route (optional fallback)
+        id: warp
+        continue-on-error: true
         timeout-minutes: 6
         run: |
           set -Eeuo pipefail
@@ -79,13 +81,15 @@ jobs:
             if curl --silent --show-error --fail --connect-timeout 3 --max-time 8 --socks5-hostname 127.0.0.1:1056 https://www.cloudflare.com/cdn-cgi/trace -o trace.txt; then
               if grep -q "^warp=on$" trace.txt; then
                 echo "WARP route verified."
+                touch ../warp-ready
                 exit 0
               fi
             fi
             sleep 2
           done
-          cat wireproxy.log
-          exit 1
+          echo "WARP unavailable; the audit will continue without the proxy."
+          cat wireproxy.log || true
+          exit 0
 
       - name: Install read-only SeatFinder and preserve raw provider responses
         run: |
@@ -99,12 +103,18 @@ jobs:
           CITY: ${{ inputs.city }}
           SHOW_DATE: ${{ inputs.date }}
           PLATFORM: ${{ inputs.platform }}
-          SEATFINDER_PROXY: socks5h://127.0.0.1:1056
           DUGOUT_BMS_DIAGNOSTICS_DIR: output/diagnostics
           DUGOUT_BMS_DIAGNOSTICS_LIMIT: "1000"
           DUGOUT_DISTRICT_DIAGNOSTICS_LIMIT: "2000"
         run: |
           mkdir -p output/diagnostics output/discovery output/snapshots
+          if [ -f warp-ready ]; then
+            export SEATFINDER_PROXY=socks5h://127.0.0.1:1056
+            echo "Using verified WARP proxy."
+          else
+            unset SEATFINDER_PROXY
+            echo "Using direct connection; WARP was unavailable."
+          fi
           python scripts/collect_bms_history.py \
             --city "$CITY" \
             --movie "$MOVIE" \
@@ -116,12 +126,8 @@ jobs:
       - name: Build raw field capability inventory
         if: always()
         run: |
-          if [ -d output/diagnostics ]; then
-            python scripts/audit_platform_capabilities.py --diagnostics output/diagnostics --output output/platform_capability_audit.json
-          else
-            mkdir -p output
-            printf '{"error":"No diagnostics directory was produced"}\n' > output/platform_capability_audit.json
-          fi
+          mkdir -p output
+          python scripts/audit_platform_capabilities.py --diagnostics output/diagnostics --output output/platform_capability_audit.json
 
       - name: Stop WARP proxy
         if: always()
