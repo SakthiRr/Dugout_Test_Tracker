@@ -2,7 +2,6 @@
 """Direct, no-proxy District page reachability probe; does not authenticate or book."""
 import argparse, json, re
 from pathlib import Path
-from urllib.parse import urlparse
 import requests
 
 def main():
