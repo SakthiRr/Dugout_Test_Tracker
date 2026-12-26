@@ -1,0 +1,136 @@
+name: District Three-Way Comparison
+on:
+  workflow_dispatch:
+    inputs:
+      district_movie_url:
+        description: District movie page
+        required: true
+        default: https://www.district.in/movies/avengers-doomsday-movie-tickets-in-chennai-MV176735
+        type: string
+permissions:
+  contents: read
+jobs:
+  warp_requests:
+    name: WARP plus requests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+      - name: Install WARP proxy
+        run: |
+          go install github.com/ViRb3/wgcf/v2@v2.3.1
+          go install github.com/windtf/wireproxy/cmd/wireproxy@v1.1.3
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: WARP probe
+        env:
+          TARGET_URL: ${{ inputs.district_movie_url }}
+        run: |
+          mkdir -p result
+          cd result
+          timeout 60s wgcf register --accept-tos && timeout 30s wgcf generate
+          printf 'WGConfig = %s/wgcf-profile.conf\n[Socks5]\nBindAddress = 127.0.0.1:1056\n' "$PWD" > wireproxy.conf
+          wireproxy -c wireproxy.conf > wireproxy.log 2>&1 &
+          for i in $(seq 1 25); do curl -fsS --max-time 8 --socks5-hostname 127.0.0.1:1056 https://www.cloudflare.com/cdn-cgi/trace -o trace.txt && grep -q '^warp=on$' trace.txt && break; sleep 2; done
+          python -m pip install 'requests[socks]==2.32.3'
+          TARGET_URL="$TARGET_URL" python - <<'PY'
+          import os,json,requests
+          from pathlib import Path
+          d={'method':'warp_requests','warp_verified':Path('trace.txt').exists() and 'warp=on' in Path('trace.txt').read_text()}
+          try:
+            s=requests.Session(); s.headers['User-Agent']='Mozilla/5.0 Chrome/131 Safari/537.36'
+            if d['warp_verified']: s.proxies={'http':'socks5h://127.0.0.1:1056','https':'socks5h://127.0.0.1:1056'}
+            r=s.get(os.environ['TARGET_URL'],timeout=35); d.update(status=r.status_code,bytes=len(r.content),has_next_data='__NEXT_DATA__' in r.text,access_denied='Access Denied' in r.text)
+            Path('warp.html').write_text(r.text,errors='ignore')
+          except Exception as e: d['error']=repr(e)
+          Path('result.json').write_text(json.dumps(d,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-warp
+          path: result/
+  chromium_direct:
+    name: Chromium direct
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chromium
+        run: sudo apt-get update && (sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser)
+      - name: Chromium page probe
+        env:
+          TARGET_URL: ${{ inputs.district_movie_url }}
+        run: |
+          mkdir -p result
+          BIN=$(command -v chromium || command -v chromium-browser)
+          "$BIN" --headless --no-sandbox --disable-gpu --virtual-time-budget=15000 --dump-dom "$TARGET_URL" > result/dom.html 2> result/chromium.log || true
+          python - <<'PY'
+          import json,re
+          from pathlib import Path
+          h=Path('result/dom.html').read_text(errors='ignore')
+          m=re.search(r'<title[^>]*>(.*?)</title>',h,re.I|re.S)
+          d={'method':'chromium_direct','dom_bytes':len(h),'has_next_data':'__NEXT_DATA__' in h,'access_denied':'Access Denied' in h or 'access denied' in h.lower(),'title':m.group(1).strip() if m else None}
+          Path('result/result.json').write_text(json.dumps(d,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-chromium
+          path: result/
+  playwright_direct:
+    name: Playwright direct with network capture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Playwright page and request probe
+        env:
+          TARGET_URL: ${{ inputs.district_movie_url }}
+        run: |
+          mkdir -p result
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs');
+          (async()=>{const d={method:'playwright_direct',requests:[],responses:[]};let b;
+          try{b=await chromium.launch();const p=await b.newPage();p.on('request',r=>{if(r.url().includes('district.'))d.requests.push({url:r.url(),type:r.resourceType()})});p.on('response',r=>{if(r.url().includes('district.'))d.responses.push({url:r.url(),status:r.status()})});
+          const r=await p.goto(process.env.TARGET_URL,{waitUntil:'domcontentloaded',timeout:60000}).catch(e=>{d.navigation_error=String(e);return null});await p.waitForTimeout(10000);const h=await p.content().catch(()=> '');d.status=r?r.status():null;d.dom_bytes=h.length;d.has_next_data=h.includes('__NEXT_DATA__');d.access_denied=/access denied|request blocked|reference #/i.test(h);fs.writeFileSync('result/dom.html',h);
+          }catch(e){d.error=String(e)}finally{if(b)await b.close()}fs.writeFileSync('result/result.json',JSON.stringify(d,null,2));})();
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-playwright
+          path: result/
+  compare:
+    if: always()
+    needs: [warp_requests, chromium_direct, playwright_direct]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: district-*
+          path: collected
+          merge-multiple: false
+      - name: Create comparison
+        run: |
+          python - <<'PY'
+          import json,glob
+          from pathlib import Path
+          rows=[]
+          for f in glob.glob('collected/**/result.json',recursive=True):
+            try: rows.append(json.loads(Path(f).read_text()))
+            except Exception as e: rows.append({'artifact':f,'error':str(e)})
+          keys=['method','warp_verified','status','bytes','dom_bytes','has_next_data','access_denied','title','error','navigation_error']
+          lines=['# District three-way comparison','','| Method | WARP | HTTP | Next.js data | Blocked | Size |','|---|---|---:|---|---|---:|']
+          for x in rows: lines.append('| '+' | '.join(str(x.get(k,'-')) for k in keys[:7] if k!='title')+' |')
+          Path('comparison.json').write_text(json.dumps(rows,indent=2));Path('comparison.md').write_text('\n'.join(lines)+'\n');print('\n'.join(lines))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-three-way-comparison
+          path: comparison.*
