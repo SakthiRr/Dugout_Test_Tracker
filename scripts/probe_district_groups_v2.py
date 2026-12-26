@@ -108,7 +108,7 @@ def run(discovery_path, output_path, raw_dir, timeout=30):
                   "sessions_with_lang":0,"response_language_values":[],"error":None}
             try:
                 status,final,html=fetch(sess,url,timeout)
-                item["http_status"],item["final_url]=status,final
+                item["http_status"],item["final_url"]=status,final
                 group_data=parse_next_data(html)
                 if group_data is None:
                     item["status"]="no_valid_next_data"; item["error"]="No valid __NEXT_DATA__ JSON in group response."
