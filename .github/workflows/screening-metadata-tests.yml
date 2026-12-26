@@ -7,6 +7,7 @@ on:
       - "scripts/collect_bms_history.py"
       - "scripts/patch_seatfinder_bms.py"
       - "scripts/audit_platform_capabilities.py"
+      - "scripts/probe_district_groups_v2.py"
       - "tests/**"
       - ".github/workflows/screening-metadata-tests.yml"
   workflow_dispatch:
@@ -26,5 +27,5 @@ jobs:
           python-version: "3.12"
       - name: Compile collectors and run database tests
         run: |
-          python -m py_compile scripts/collect_bms_history.py scripts/patch_seatfinder_bms.py scripts/audit_platform_capabilities.py
+          python -m py_compile scripts/collect_bms_history.py scripts/patch_seatfinder_bms.py scripts/audit_platform_capabilities.py scripts/probe_district_groups_v2.py
           PYTHONPATH=scripts python -m unittest discover -s tests -v
