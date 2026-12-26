@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 import requests
 
 BASE = "https://www.district.in"
-NEXT_DATA_RE = re.compile(r"<script[^>]+id=['\\"]__NEXT_DATA__['\\"][^>]*>(.*?)</script>", re.I | re.S)
+NEXT_DATA_RE = re.compile(r"<script[^>]+id=['\"]__NEXT_DATA__['\"][^>]*>(.*?)</script>", re.I | re.S)
 UA = ("Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36")
 
