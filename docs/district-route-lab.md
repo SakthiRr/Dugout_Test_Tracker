@@ -1,42 +1,39 @@
-# District Route Lab (isolated experiment)
+# District Route Lab (isolated)
 
-This workflow lives on branch `district-route-lab`. It does not edit or invoke the production live snapshot workflow.
+This experiment is confined to `district-route-lab`. It does not edit, trigger, or import data into the production live-snapshot workflow.
 
-## Routes covered
-1. SeatFinder's pinned District provider collector through WARP. This route runs only when WARP is verified. There is deliberately no direct-network fallback.
-2. Chromium headless mobile-UA page inspection.
-3. Playwright Chromium page/network capture.
-4. District mobile-web page and its observed embedded/network data (captured by routes 2 and 3).
-5. District `fmtGrpId` language/format-group discovery via the existing V3 probe.
-6. Dugout MCP is an independent connected-app operation and must be run from ChatGPT, not from a GitHub runner. A GitHub job cannot impersonate the user's connected MCP session.
-7. Android mobile-network comparison is a user-side test; use the steps below and do not expose credentials, cookies, guest tokens or personal account data.
+## Four GitHub Actions routes
+
+1. **SeatFinder + verified WARP** — same pinned SeatFinder collector as the baseline. It runs only after WARP is verified; no direct fallback.
+2. **Direct District HTTP** — plain HTTPS request to the public District movie page from a GitHub runner, without proxy, cookies, or credentials. This measures page reachability only.
+3. **SeatFinder + direct GitHub network** — same collector with no proxy. This tests whether provider APIs work from the ordinary Actions runner.
+4. **District fmtGrpId discovery** — fetches the movie page, extracts `fmtGrpId` language/format groups from `__NEXT_DATA__`, and requests each group separately.
+
+Each route uploads a separate artifact. The comparison job consolidates route statuses and preserves raw evidence. A page-level 403 does not prove that all provider APIs are blocked.
+
+## Route 5: GitHub Copilot Cloud Agent + District MCP
+
+This is a separate GitHub Copilot experiment, not a normal Actions job. GitHub's repository MCP configuration is configured in repository Settings → Copilot → MCP servers, not by adding a workflow YAML file. Copilot can use configured MCP tools autonomously, so only read-only tools should be enabled.
+
+District's official endpoint is `https://mcp-server.district.in/v2/mcp`. District lists ChatGPT, Claude, Cursor, VS Code and Claude Code as supported clients, and says other web apps cannot sign in until District enables them. GitHub Copilot is not listed as a supported client. GitHub's repository-level Copilot MCP configuration currently does not support remote MCP servers using OAuth. Therefore this route is a compatibility/authorisation test only; do not try to bypass District sign-in or client restrictions.
+
+A read-only agent profile is included at `.github/agents/district-mcp-audit.agent.md`. If the District MCP connection is not already authorised and usable in Copilot, report blocked/unavailable and stop. Never call booking/hold/payment/cancellation tools.
+
+## Comparison discipline
+
+- Use the same movie, city and date for all routes.
+- Keep source outputs separate. Do not merge sessions until identity matching is validated.
+- Match by session ID where available, then cinema identity + date + local start time + projection/experience.
+- Do not treat catalogue languages as proof of city/date showtimes.
+- Do not calculate gross from this route experiment.
+- Preserve raw response evidence and record 401/403/429, timeouts and parse failures explicitly.
+- No residential proxy, cookie reuse, private credential extraction, or access-control bypass.
 
 ## Run
-Open Actions → **District Route Lab (Isolated)** → Run workflow. Use the same movie, city and date for comparisons. Default is Avengers: Doomsday / Chennai / 2026-12-26.
 
-Workflow URL:
+Open Actions → **District Route Lab (Isolated)** → Run workflow, choose branch `district-route-lab`, and use the same movie/city/date inputs.
+
+Workflow:
 https://github.com/SakthiRr/Dugout_Test_Tracker/actions/workflows/district-route-lab.yml?branch=district-route-lab
 
-## Android comparison
-On Android, open the District movie page in Chrome on the same normal connection used for everyday browsing. Record only:
-- whether the movie page opens,
-- whether showtimes are visible,
-- whether language/format selectors appear,
-- whether selecting a language or format changes the listed sessions.
-
-Do not copy or share authentication cookies, tokens, payment details or private account data. This manual page check is not equivalent to a raw API test; it complements the GitHub evidence.
-
-## Interpretation
-- A WARP result is valid only if Cloudflare trace reports `warp=on`. Otherwise baseline is marked not executed.
-- Page HTML success is not proof of showtime API or seat-map API success.
-- `fmtGrpId` discovery can only report groups visible in the fetched page. A 403 means the probe was blocked before group inspection, not that District has no language metadata.
-- Accessible seats are kept distinct from available and booked.
-- No gross is calculated and no experimental output is imported into the tracker.
-- Keep raw artifacts; compare identical show IDs/session IDs wherever possible.
-- Do not use these tests to circumvent access controls. Prefer approved access or provider support if blocked.
-
-## Initial connected MCP check (2026-12-26)
-The read-only search operation was discovered and invoked, but searching for Avengers: Doomsday returned a different title (Avengers: Secret Wars). No showtime request was made for that mismatched result. Treat the MCP route as unresolved until the correct movie is returned.
-
-## Scope of this first lab version
-The Chromium and Playwright jobs inspect the District movie page and capture embedded data / network activity. They are a first browser-access comparison, not yet a guaranteed replay of the two SeatFinder API calls. A page-level 403 means the browser cannot observe the page's own requests from this runner; it does not prove the API endpoints are inaccessible through the working collector route.
+Default test: Avengers: Doomsday / Chennai / 2026-12-26.
