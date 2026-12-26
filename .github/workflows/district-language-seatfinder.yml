@@ -81,6 +81,9 @@ jobs:
           CITY: ${{ inputs.city }}
           SHOW_DATE: ${{ inputs.date }}
           SEATFINDER_PROXY: socks5h://127.0.0.1:1056
+          DUGOUT_BMS_DIAGNOSTICS_DIR: lab-output/seatfinder-language/diagnostics
+          DUGOUT_BMS_DIAGNOSTICS_LIMIT: "1000"
+          DUGOUT_DISTRICT_DIAGNOSTICS_DIR: lab-output/seatfinder-language/diagnostics
           DUGOUT_DISTRICT_DIAGNOSTICS_LIMIT: "3000"
         run: |
           mkdir -p lab-output/seatfinder-language/diagnostics
