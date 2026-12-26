@@ -24,7 +24,7 @@ def district_probe(movie):
     import requests
     from urllib.parse import urlencode
     result = {"page_status": None, "page_frmtids": [], "language_queries": [], "error": None}
-    base = "https://www.district.in/movies/" + movie["district_slug"] + "-MV" + movie["district_id"]
+    base = "https://www.district.in/movies/" + movie["district_slug"] + "-MV" + movie["district_id"] + "?fromdate=" + DATE
     headers = {"User-Agent": "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
                "Accept": "text/html,application/xhtml+xml,application/json",
                "api_source": "district", "x-app-type": "ed_mweb"}
