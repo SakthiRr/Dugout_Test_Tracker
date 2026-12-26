@@ -107,6 +107,7 @@ jobs:
           SHOW_DATE: ${{ inputs.date }}
           DISTRICT_MOVIE_URL: ${{ inputs.district_movie_url }}
         run: |
+          python -m pip install "requests==2.32.3"
           mkdir -p output
           python scripts/probe_district_groups_v3.py --movie "$MOVIE" --city "$CITY" --date "$SHOW_DATE" --movie-url "$DISTRICT_MOVIE_URL" --output output/district_language_group_probe_v3.json --raw-dir output/district_group_raw
       - name: Build legacy raw metadata probe report
