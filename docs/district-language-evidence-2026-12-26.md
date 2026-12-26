@@ -69,3 +69,18 @@ Do not convert a missing language filter into a zero without checking the showti
 ## Production impact
 
 This is evidence and a data-model rule only. It does not alter the live snapshot workflow, collector execution, seat counts, gross calculations, or production database.
+
+
+## Implementation in the experimental branch
+
+The experimental tracker branch now includes a separate `movie_language_evidence` SQLite table and `output/movie_language_evidence.json` export. Each row is scoped to run, platform, city, movie, date and language, and stores catalogue presence, explicit session count, raw labels, status and evidence.
+
+Status rules are conservative:
+
+- `confirmed_sessions`: one or more show records explicitly identify the language.
+- `not_listed_for_city_date`: the collection completed without missing seat maps or actionable warnings, the language is explicitly in movie-level catalogue metadata, and no session used it.
+- `unknown`: collection was incomplete or language evidence was absent/ambiguous.
+
+The collector reads catalogue languages only from explicit movie/event-level `languages` or `language` fields. It does not treat a language found only on a show record as catalogue metadata. If the collector does not receive movie-level catalogue metadata, it leaves that dimension unpopulated rather than guessing.
+
+This implementation is experimental and is not merged into `main`; it does not alter the production live snapshot workflow.
