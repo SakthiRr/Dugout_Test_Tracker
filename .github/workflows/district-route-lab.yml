@@ -1,0 +1,218 @@
+name: District Route Lab (Isolated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      movie:
+        description: Movie title
+        required: true
+        default: "Avengers: Doomsday"
+        type: string
+      city:
+        description: City
+        required: true
+        default: "Chennai"
+        type: string
+      date:
+        description: Date YYYY-MM-DD
+        required: true
+        default: "2026-12-26"
+        type: string
+      movie_url:
+        description: District movie page URL for page/group inspection
+        required: true
+        default: "https://www.district.in/movies/avengers-doomsday-movie-tickets-in-chennai-MV176735"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: district-route-lab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  seatfinder_warp_baseline:
+    name: "1 - SeatFinder API via verified WARP"
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+      - name: Install WARP tools
+        run: |
+          go install github.com/ViRb3/wgcf/v2@v2.3.1
+          go install github.com/windtf/wireproxy/cmd/wireproxy@v1.1.3
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Establish and verify WARP (no direct fallback)
+        id: warp
+        continue-on-error: true
+        timeout-minutes: 7
+        run: |
+          set -Eeuo pipefail
+          mkdir -p warp-test && cd warp-test
+          timeout 60s wgcf register --accept-tos
+          timeout 30s wgcf generate
+          cat > wireproxy.conf <<EOF
+          WGConfig = $PWD/wgcf-profile.conf
+          [Socks5]
+          BindAddress = 127.0.0.1:1056
+          EOF
+          wireproxy -c wireproxy.conf > wireproxy.log 2>&1 &
+          echo "$!" > wireproxy.pid
+          for i in $(seq 1 30); do
+            if curl -fsS --connect-timeout 3 --max-time 8 --socks5-hostname 127.0.0.1:1056 https://www.cloudflare.com/cdn-cgi/trace -o trace.txt && grep -q '^warp=on$' trace.txt; then
+              touch ../warp-ready
+              echo "Verified WARP tunnel."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "WARP verification failed; baseline deliberately NOT run."
+          cat wireproxy.log || true
+          exit 1
+      - name: Install pinned SeatFinder collector
+        if: steps.warp.outcome == 'success'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+          python scripts/patch_seatfinder_bms.py
+      - name: Run the same collector route as the working snapshot
+        if: steps.warp.outcome == 'success'
+        env:
+          MOVIE: ${{ inputs.movie }}
+          CITY: ${{ inputs.city }}
+          SHOW_DATE: ${{ inputs.date }}
+          DUGOUT_BMS_DIAGNOSTICS_DIR: lab-output/baseline/diagnostics
+          DUGOUT_BMS_DIAGNOSTICS_LIMIT: "1000"
+          DUGOUT_DISTRICT_DIAGNOSTICS_LIMIT: "2000"
+          SEATFINDER_PROXY: socks5h://127.0.0.1:1056
+        run: |
+          mkdir -p lab-output/baseline/diagnostics
+          python scripts/collect_bms_history.py --city "$CITY" --movie "$MOVIE" --date "$SHOW_DATE" --platform district --output lab-output/baseline --database /tmp/district-lab.sqlite3
+      - name: Record unexecuted baseline if WARP failed
+        if: steps.warp.outcome != 'success'
+        run: |
+          mkdir -p lab-output/baseline
+          printf '{"route":"SeatFinder+WARP","status":"not_executed","reason":"WARP tunnel was not verified; no direct fallback used."}\n' > lab-output/baseline/route_status.json
+      - name: Stop WARP
+        if: always()
+        run: |
+          if [ -f warp-test/wireproxy.pid ]; then kill "$(cat warp-test/wireproxy.pid)" || true; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-lab-seatfinder-warp
+          path: lab-output/baseline
+          if-no-files-found: warn
+          retention-days: 60
+
+  chromium_page:
+    name: "2 and 4 - Chromium browser / mobile-web inspection"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+      - name: Inspect District mobile-web page with Chromium
+        env:
+          MOVIE_URL: ${{ inputs.movie_url }}
+        run: |
+          mkdir -p lab-output/chromium
+          CHROME="$(command -v chromium-browser || command -v chromium)"
+          set +e
+          timeout 90s "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --user-agent="Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36" --dump-dom "$MOVIE_URL" > lab-output/chromium/page.html 2> lab-output/chromium/chromium.log
+          RC=$?
+          set -e
+          python scripts/summarize_browser_capture.py --method chromium --html lab-output/chromium/page.html --log lab-output/chromium/chromium.log --output lab-output/chromium/route_status.json --exit-code "$RC"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-lab-chromium
+          path: lab-output/chromium
+          if-no-files-found: warn
+          retention-days: 60
+
+  playwright_page:
+    name: "3 - Playwright browser and network capture"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Capture page, requests and responses
+        env:
+          MOVIE_URL: ${{ inputs.movie_url }}
+        run: |
+          mkdir -p lab-output/playwright
+          node scripts/district_playwright_capture.cjs
+          python scripts/summarize_browser_capture.py --method playwright --html lab-output/playwright/page.html --log lab-output/playwright/network.jsonl --output lab-output/playwright/route_status.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-lab-playwright
+          path: lab-output/playwright
+          if-no-files-found: warn
+          retention-days: 60
+
+  district_groups:
+    name: "5 - District fmtGrpId language/format group discovery"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install requests
+      - name: Probe each group exposed by District page
+        env:
+          MOVIE: ${{ inputs.movie }}
+          CITY: ${{ inputs.city }}
+          SHOW_DATE: ${{ inputs.date }}
+          MOVIE_URL: ${{ inputs.movie_url }}
+        run: |
+          python scripts/probe_district_groups_v3.py --movie "$MOVIE" --city "$CITY" --date "$SHOW_DATE" --movie-url "$MOVIE_URL" --output lab-output/groups/district_groups.json --raw-dir lab-output/groups/raw || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: district-lab-groups
+          path: lab-output/groups
+          if-no-files-found: warn
+          retention-days: 60
+
+  compare:
+    name: "6 - Consolidate route evidence"
+    if: always()
+    needs: [seatfinder_warp_baseline, chromium_page, playwright_page, district_groups]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: district-lab-*
+          path: lab-output/all
+          merge-multiple: false
+      - name: Build comparison index
+        run: |
+          python scripts/build_district_route_comparison.py --root lab-output/all --output lab-output/comparison.json --markdown lab-output/comparison.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: district-lab-comparison
+          path: lab-output/comparison.*
+          retention-days: 90
