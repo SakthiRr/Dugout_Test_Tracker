@@ -851,7 +851,7 @@ def main():
     language_evidence = export_language_evidence(con, run_id)
     con.close()
     (out/"movie_language_evidence.json").write_text(
-        json.dumps(language_evidence, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8"
+        json.dumps(language_evidence, ensure_ascii=False, indent=2)+"\n", encoding="utf-8"
     )
     (out/"category_catalog.json").write_text(json.dumps(category_catalog,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"seat_category_mapping.json").write_text(json.dumps(seat_category_mapping,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
