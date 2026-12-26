@@ -24,7 +24,7 @@ concurrency:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TARGET_DATE: ${{ inputs.target_date }}
       CITY: ${{ inputs.city }}
@@ -55,6 +55,18 @@ jobs:
 
       - name: Run low-volume language discovery and show matching audit
         run: python scripts/language_project_audit.py
+
+      - name: Install pinned SeatFinder and enable raw District diagnostics
+        run: |
+          python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+          python -m pip install requests
+          python scripts/patch_seatfinder_bms.py
+
+      - name: Run direct SeatFinder language probe (no proxy)
+        env:
+          TARGET_DATE: ${{ inputs.target_date }}
+          CITY: ${{ inputs.city }}
+        run: python scripts/seatfinder_language_probe.py
 
       - name: Upload experiment results
         if: always()
