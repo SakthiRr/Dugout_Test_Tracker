@@ -17,6 +17,11 @@ on:
         required: true
         default: "2026-12-26"
         type: string
+      district_movie_url:
+        description: Direct District movie page URL (independent of BMS)
+        required: true
+        default: "https://www.district.in/movies/avengers-doomsday-movie-tickets-in-chennai-MV176735"
+        type: string
       platform:
         description: Source platform
         required: true
@@ -94,20 +99,16 @@ jobs:
           mkdir -p output/diagnostics output/discovery output/snapshots
           if [ -f warp-ready ]; then export SEATFINDER_PROXY=socks5h://127.0.0.1:1056; echo "Using verified WARP proxy."; else unset SEATFINDER_PROXY; echo "Using direct connection."; fi
           python scripts/collect_bms_history.py --city "$CITY" --movie "$MOVIE" --date "$SHOW_DATE" --platform "$PLATFORM" --output output --database /tmp/metadata-probe.sqlite3
-      - name: Probe District language and format groups directly
+      - name: Probe District language and format groups independently
         if: always()
         env:
+          MOVIE: ${{ inputs.movie }}
+          CITY: ${{ inputs.city }}
           SHOW_DATE: ${{ inputs.date }}
+          DISTRICT_MOVIE_URL: ${{ inputs.district_movie_url }}
         run: |
-          if [ -f warp-ready ]; then export SEATFINDER_PROXY=socks5h://127.0.0.1:1056; fi
-          DISCOVERY="output/discovery/${SHOW_DATE}.json"
-          if [ -s "$DISCOVERY" ]; then
-            python scripts/probe_district_groups_v2.py --discovery "$DISCOVERY" --output output/district_language_group_probe_v2.json --raw-dir output/district_group_raw
-          else
-            mkdir -p output
-            echo '{"report_type":"district_language_format_group_probe_v2","page":{"status":"not_run_no_discovery_artifact"}}' > output/district_language_group_probe_v2.json
-            echo "No discovery artifact; District group probe skipped."
-          fi
+          mkdir -p output
+          python scripts/probe_district_groups_v3.py --movie "$MOVIE" --city "$CITY" --date "$SHOW_DATE" --movie-url "$DISTRICT_MOVIE_URL" --output output/district_language_group_probe_v3.json --raw-dir output/district_group_raw
       - name: Build legacy raw metadata probe report
         if: always()
         run: |
