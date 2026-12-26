@@ -11,6 +11,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from language_evidence import (
+    build_language_evidence, ensure_language_evidence_schema,
+    export_language_evidence, save_language_evidence,
+)
+
 DB_SCHEMA = """
 PRAGMA journal_mode=DELETE;
 CREATE TABLE IF NOT EXISTS collection_runs (
@@ -593,6 +598,7 @@ def main():
     captured_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     con = sqlite3.connect(db_path)
     migrate_schema(con)
+    ensure_language_evidence_schema(con)
     con.execute("""INSERT OR REPLACE INTO collection_runs
       (run_id,captured_at,city,movie,platform,requested_date,dates_requested)
       VALUES(?,?,?,?,?,?,?)""",
@@ -607,6 +613,9 @@ def main():
     failures = []
 
     for show_date in dates:
+        show_payload = {}
+        discovered_shows = []
+        shows = []
         result = {"date":show_date,"showtimes_discovered":None,
                   "seat_maps_returned":0,"maps_with_summary":0,
                   "missing_seat_maps":[],"warnings":[],"warning_count":0,"error":None}
@@ -786,6 +795,23 @@ def main():
             failures.append({"date":show_date,"error":str(exc)})
             totals["dates_failed"] += 1
             print(f"DATE FAILED: {show_date}: {exc}", file=sys.stderr, flush=True)
+        language_platforms = sorted({
+            str(item.get("platform") or args.platform)
+            for item in (discovered_shows + shows)
+            if str(item.get("platform") or args.platform) in ("bms", "district")
+        })
+        if not language_platforms:
+            language_platforms = [p for p in ("bms", "district") if args.platform == "both" or args.platform == p]
+        for language_platform in language_platforms:
+            platform_discovered = [x for x in discovered_shows if (x.get("platform") or language_platform) == language_platform]
+            platform_seats = [x for x in shows if (x.get("platform") or language_platform) == language_platform]
+            language_rows = build_language_evidence(
+                show_payload, platform_discovered, platform_seats,
+                collection_complete=(result["error"] is None and not result["missing_seat_maps"]
+                                     and result.get("actionable_warning_count", 0) == 0),
+            )
+            save_language_evidence(con, run_id, language_platform, args.city, args.movie,
+                                    show_date, language_rows)
         con.commit()
         date_results.append(result)
         print("DATE AUDIT:",json.dumps(result,ensure_ascii=False),flush=True)
@@ -822,7 +848,11 @@ def main():
             audio_technology,metadata_evidence_json
             FROM show_snapshots WHERE run_id=? ORDER BY platform,venue_name,starts_at""",(run_id,))
     ]
+    language_evidence = export_language_evidence(con, run_id)
     con.close()
+    (out/"movie_language_evidence.json").write_text(
+        json.dumps(language_evidence, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8"
+    )
     (out/"category_catalog.json").write_text(json.dumps(category_catalog,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"seat_category_mapping.json").write_text(json.dumps(seat_category_mapping,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"verified_gross_by_venue.json").write_text(json.dumps(verified_gross_by_venue,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
