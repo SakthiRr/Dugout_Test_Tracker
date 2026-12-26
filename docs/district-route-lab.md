@@ -34,3 +34,9 @@ Do not copy or share authentication cookies, tokens, payment details or private 
 - No gross is calculated and no experimental output is imported into the tracker.
 - Keep raw artifacts; compare identical show IDs/session IDs wherever possible.
 - Do not use these tests to circumvent access controls. Prefer approved access or provider support if blocked.
+
+## Initial connected MCP check (2026-12-26)
+The read-only search operation was discovered and invoked, but searching for Avengers: Doomsday returned a different title (Avengers: Secret Wars). No showtime request was made for that mismatched result. Treat the MCP route as unresolved until the correct movie is returned.
+
+## Scope of this first lab version
+The Chromium and Playwright jobs inspect the District movie page and capture embedded data / network activity. They are a first browser-access comparison, not yet a guaranteed replay of the two SeatFinder API calls. A page-level 403 means the browser cannot observe the page's own requests from this runner; it does not prove the API endpoints are inaccessible through the working collector route.
