@@ -2,13 +2,14 @@ name: Screening Metadata Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, district-route-lab]
     paths:
       - "scripts/collect_bms_history.py"
       - "scripts/language_evidence.py"
       - "scripts/patch_seatfinder_bms.py"
       - "scripts/audit_platform_capabilities.py"
-      - "scripts/probe_district_groups_v2.py scripts/probe_district_groups_v3.py"
+      - "scripts/probe_district_groups_v2.py"
+      - "scripts/probe_district_groups_v3.py"
       - "tests/**"
       - ".github/workflows/screening-metadata-tests.yml"
   workflow_dispatch:
