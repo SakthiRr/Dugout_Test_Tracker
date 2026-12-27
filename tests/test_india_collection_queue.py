@@ -53,6 +53,13 @@ class IndiaQueueTests(unittest.TestCase):
         self.assertTrue(all(x["coverage_status"] == "candidate_pending_provider_validation"
                             for x in registry["targets"] if not x.get("enabled")))
         self.assertIn("NOT a complete cinema-city directory", registry["coverage_note"])
+        district_verified = [x for x in registry["targets"]
+                            if x.get("provider_coverage", {}).get("district", {}).get("status") == "showtimes_verified"]
+        self.assertEqual(len(district_verified), 15)
+        self.assertTrue(all(x["provider_coverage"]["district"]["completeness"] == "partial_or_unverified"
+                            for x in district_verified))
+        self.assertTrue(all(x["provider_coverage"]["bms"]["status"] == "not_verified"
+                            for x in district_verified))
 
     def test_invalid_date_rejected(self):
         with self.assertRaises(ValueError):
