@@ -32,7 +32,7 @@ test("discovers multiple groups and preserves each group's session language", ()
   tamil.pageData.farCinemas = [];
   data.serverState.movieSessions.tamilgroup = tamil;
   const multiHtml = fixture.replace(
-    /(<script\\b[^>]*\\bid=["']__NEXT_DATA__["'][^>]*>)([\\s\\S]*?)(<\\/script>)/i,
+    /(<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>)([\s\S]*?)(<\/script>)/i,
     (_, open, _json, close) => open + JSON.stringify(root) + close
   );
   const parsed = extractLanguageSessions(multiHtml, "synthetic-multi-group");
