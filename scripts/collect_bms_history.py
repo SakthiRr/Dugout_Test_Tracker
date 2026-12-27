@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS show_snapshots (
   language TEXT, format TEXT, language_raw TEXT, language_normalized TEXT, subtitle_language_raw TEXT, subtitle_language_normalized TEXT, format_raw TEXT,
   projection_format TEXT, cinema_experience TEXT, screen_raw TEXT, presentation_class TEXT, audio_technology TEXT, metadata_evidence_json TEXT,
   min_price REAL, max_price REAL, currency TEXT,
-  total INTEGER, available INTEGER, booked INTEGER, unknown INTEGER,
+  total INTEGER, available INTEGER, booked INTEGER, held INTEGER DEFAULT 0,
+  blocked INTEGER DEFAULT 0, unknown INTEGER,
   occupancy_pct REAL, priced_booked_seats INTEGER DEFAULT 0,
   estimated_face_value REAL, missing_booked_prices INTEGER DEFAULT 0,
   PRIMARY KEY (run_id, platform, show_id)
@@ -111,6 +112,10 @@ def migrate_schema(con):
     else:
         con.executescript(DB_SCHEMA)
     show_cols_now = {r[1] for r in con.execute("PRAGMA table_info(show_snapshots)")}
+    aggregate_columns = {"held": "INTEGER DEFAULT 0", "blocked": "INTEGER DEFAULT 0"}
+    for column, sql_type in aggregate_columns.items():
+        if column not in show_cols_now:
+            con.execute(f"ALTER TABLE show_snapshots ADD COLUMN {column} {sql_type}")
     screening_columns = {
         "language_raw": "TEXT", "language_normalized": "TEXT",
         "subtitle_language_raw": "TEXT", "subtitle_language_normalized": "TEXT",
@@ -589,8 +594,8 @@ def main():
     else:
         dates = [requested]
 
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    captured_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    captured_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
     con = sqlite3.connect(db_path)
     migrate_schema(con)
     con.execute("""INSERT OR REPLACE INTO collection_runs
@@ -600,8 +605,8 @@ def main():
 
     totals = {"dates_discovered":len(dates),"dates_succeeded":0,"dates_failed":0,
               "showtimes_discovered":0,"shows_returned":0,"maps_with_summary":0,
-              "seat_records":0,"booked":0,"available":0,"unknown":0,
-              "held":0,"estimated_face_value":0.0,"priced_booked_seats":0,
+              "seat_records":0,"capacity":0,"booked":0,"available":0,"unknown":0,
+              "held":0,"blocked":0,"estimated_face_value":0.0,"priced_booked_seats":0,
               "missing_booked_prices":0,"warnings":0}
     date_results = []
     failures = []
@@ -663,14 +668,17 @@ def main():
                                   and not isinstance(s.get("price"),(int,float))]
                 face_value = sum(float(s["price"]) for s in booked_priced)
                 confirmed_booked = int(by_status.get("booked", 0) or 0)
-                held_count = int(by_status.get("held", 0) or 0)
+                held_count = int(by_status.get("held", 0) or 0) + int(by_status.get("hold", 0) or 0)
+                blocked_count = int(by_status.get("blocked", 0) or 0)
                 if valid:
                     result["maps_with_summary"] += 1
                     totals["maps_with_summary"] += 1
+                    totals["capacity"] += int(summary["total"])
                     totals["booked"] += confirmed_booked
                     totals["available"] += int(summary["available"])
                     totals["unknown"] += int(by_status.get("unknown",0) or 0)
-                    totals["held"] += int(by_status.get("held",0) or 0)
+                    totals["held"] += held_count
+                    totals["blocked"] += blocked_count
                 totals["seat_records"] += len(seats)
                 totals["estimated_face_value"] += face_value
                 totals["priced_booked_seats"] += len(booked_priced)
@@ -709,16 +717,15 @@ def main():
                 }
                 show_day = (show.get("starts_at") or show_date)[:10]
                 platform = show.get("platform") or args.platform
-                show_occupancy = round(
-                    100 * confirmed_booked / (confirmed_booked + int(summary.get("available", 0) or 0)), 2
-                ) if confirmed_booked + int(summary.get("available", 0) or 0) else None
+                capacity = int(summary.get("total", 0) or 0)
+                show_occupancy = round(100 * confirmed_booked / capacity, 2) if capacity > 0 else None
                 con.execute("""INSERT OR REPLACE INTO show_snapshots
                   (run_id,show_id,show_date,platform,venue_id,venue_name,screen,starts_at,
                    language,format,language_raw,language_normalized,subtitle_language_raw,subtitle_language_normalized,
                    format_raw,projection_format,cinema_experience,screen_raw,presentation_class,audio_technology,
-                   metadata_evidence_json,min_price,max_price,currency,total,available,booked,unknown,occupancy_pct,
+                   metadata_evidence_json,min_price,max_price,currency,total,available,booked,held,blocked,unknown,occupancy_pct,
                    priced_booked_seats,estimated_face_value,missing_booked_prices)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                   (run_id,sid,show_day,platform_name,venue.get("id"),venue.get("name"),
                    venue.get("screen"),show.get("starts_at"),show.get("language"),
                    show.get("format"),attribute_values["language_raw"],attribute_values["language_normalized"],
@@ -729,7 +736,7 @@ def main():
                    json.dumps(metadata_evidence,ensure_ascii=False),
                    price.get("min"),price.get("max"),price.get("currency"),
                    summary.get("total"),summary.get("available"),confirmed_booked,
-                   by_status.get("unknown",0),show_occupancy,
+                   held_count,blocked_count,by_status.get("unknown",0),show_occupancy,
                    len(booked_priced),face_value,len(booked_missing)))
 
                 # Preserve provider-reported ticket category face values independently
@@ -858,8 +865,8 @@ def main():
         "method_2_verified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]=="verified"),
         "method_2_unverified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]!="verified"),
         "method_2_verified_gross_by_venue_records":len(class_sales_gross_by_venue),
-        "occupancy_pct":round(100*totals["booked"]/(totals["booked"]+totals["available"]),2)
-            if totals["booked"]+totals["available"] else None,
+        "occupancy_pct":round(100*totals["booked"]/totals["capacity"],2)
+            if totals["capacity"] else None,
         "estimated_face_value_inr":round(totals["estimated_face_value"],2),
         "seat_movements_this_run":movement_counts,"database_counts":db_counts,
         "failures":failures,"database_path":str(db_path)
