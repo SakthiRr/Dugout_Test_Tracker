@@ -1,0 +1,105 @@
+name: Execute India Collection Queue
+
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: Comma-separated show dates (YYYY-MM-DD)
+        required: true
+        default: "2026-12-29"
+        type: string
+      platforms:
+        description: Providers to include
+        required: true
+        default: "bms,district"
+        type: choice
+        options:
+          - bms,district
+          - bms
+          - district
+      batch_size:
+        description: Jobs per queue batch
+        required: true
+        default: "25"
+        type: string
+      execute:
+        description: Actually invoke the live collector (otherwise dry-run only)
+        required: true
+        default: false
+        type: boolean
+      max_jobs:
+        description: Maximum jobs to execute (0 = no additional limit)
+        required: true
+        default: "2"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: india-collection-queue-execution
+  cancel-in-progress: false
+
+jobs:
+  queue-and-collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      QUEUE_DATES: ${{ inputs.dates }}
+      QUEUE_PLATFORMS: ${{ inputs.platforms }}
+      QUEUE_BATCH_SIZE: ${{ inputs.batch_size }}
+      EXECUTE_LIVE: ${{ inputs.execute }}
+      MAX_JOBS: ${{ inputs.max_jobs }}
+    steps:
+      - name: Checkout experiment branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate queue and execution adapter
+        run: |
+          PYTHONPATH=. python -m unittest discover -s tests -p 'test_india_collection*.py' -v
+      - name: Build bounded India queue
+        run: |
+          python scripts/build_india_collection_queue.py \
+            --dates "$QUEUE_DATES" \
+            --platforms "$QUEUE_PLATFORMS" \
+            --batch-size "$QUEUE_BATCH_SIZE" \
+            --output output/india_collection_queue.json
+      - name: Install existing live collector
+        if: env.EXECUTE_LIVE == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+          python scripts/patch_seatfinder_bms.py
+      - name: Run queue through existing live collector
+        if: env.EXECUTE_LIVE == 'true'
+        run: |
+          LIMIT_ARGS=()
+          if [ "$MAX_JOBS" != "0" ]; then LIMIT_ARGS+=(--max-jobs "$MAX_JOBS"); fi
+          python scripts/run_india_collection_queue.py \
+            --queue output/india_collection_queue.json \
+            --collector scripts/collect_bms_history.py \
+            --output-root output/india_jobs \
+            --database data/tracker.sqlite3 \
+            --execute \
+            "${LIMIT_ARGS[@]}"
+      - name: Dry-run queue adapter (default)
+        if: env.EXECUTE_LIVE != 'true'
+        run: |
+          python scripts/run_india_collection_queue.py \
+            --queue output/india_collection_queue.json \
+            --report output/india_queue_execution.json
+      - name: Upload queue and collection outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: india-queue-execution
+          path: |
+            output/india_collection_queue.json
+            output/india_queue_execution.json
+            output/india_jobs
+            data/tracker.sqlite3
+          if-no-files-found: warn
+          retention-days: 30
