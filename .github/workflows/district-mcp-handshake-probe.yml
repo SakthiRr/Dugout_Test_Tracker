@@ -1,0 +1,30 @@
+name: District MCP handshake probe (isolated)
+on:
+  push:
+    branches:
+      - experiment/district-mcp-handshake
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest-handshake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout isolated experiment
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Probe official District MCP without credentials
+        id: probe
+        run: node scripts/district_mcp_handshake_probe.mjs | tee district-mcp-probe.json
+      - name: Upload protocol diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: district-mcp-handshake-${{ github.run_number }}
+          path: district-mcp-probe.json
+          if-no-files-found: warn
+          retention-days: 14
