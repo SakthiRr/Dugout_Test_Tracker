@@ -30,7 +30,7 @@ def flatten_jobs(queue: dict, max_jobs: int | None = None) -> list[dict]:
             required = ("job_id", "movie", "city", "date", "platform")
             if any(not str(job.get(key, "")).strip() for key in required):
                 raise ValueError("Every queue job requires job_id, movie, city, date and platform")
-            if job["platform"] not in {"bms", "district", "both"}:
+            if job["platform"] not in {"bms", "district"}:
                 raise ValueError(f"Unsupported platform: {job['platform']}")
             if job["job_id"] in seen:
                 raise ValueError(f"Duplicate job_id: {job['job_id']}")
