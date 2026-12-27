@@ -1,0 +1,117 @@
+name: Tamil Nadu SeatFinder Collection
+
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "Use all to discover every available date, or comma-separated YYYY-MM-DD dates"
+        required: true
+        default: "all"
+        type: string
+      platforms:
+        description: Providers to collect
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - bms
+          - district
+      batch_size:
+        description: Jobs per queue batch
+        required: true
+        default: "100"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tamil-nadu-seatfinder-collection
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      QUEUE_DATES: ${{ inputs.dates || 'all' }}
+      QUEUE_STATES: 'Tamil Nadu'
+      QUEUE_PLATFORMS: ${{ inputs.platforms || 'both' }}
+      QUEUE_BATCH_SIZE: ${{ inputs.batch_size || '100' }}
+    steps:
+      - name: Checkout selected tracker branch
+        uses: actions/checkout@v4
+
+      - name: Restore Tamil Nadu SQLite history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          if gh release view tracker-db-tamil-nadu-latest >/dev/null 2>&1; then
+            gh release download tracker-db-tamil-nadu-latest --pattern tracker-tamil-nadu.sqlite3.gz --dir /tmp
+            if [ -s /tmp/tracker-tamil-nadu.sqlite3.gz ]; then
+              gzip -dc /tmp/tracker-tamil-nadu.sqlite3.gz > data/tracker.sqlite3
+            fi
+          fi
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate database and queue code
+        run: PYTHONPATH=scripts python -m unittest discover -s tests -v
+
+      - name: Install read-only SeatFinder collector
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+          python scripts/patch_seatfinder_bms.py
+          seatfinder --version
+
+      - name: Build complete Tamil Nadu movie-city-date-platform queue
+        run: |
+          python scripts/build_india_collection_queue.py \
+            --dates "$QUEUE_DATES" \
+            --states "$QUEUE_STATES" \
+            --platforms "$QUEUE_PLATFORMS" \
+            --batch-size "$QUEUE_BATCH_SIZE" \
+            --output output/tamil_nadu_collection_queue.json
+
+      - name: Collect all queued Tamil Nadu targets through existing SeatFinder collector
+        run: |
+          python scripts/run_india_collection_queue.py \
+            --queue output/tamil_nadu_collection_queue.json \
+            --collector scripts/collect_bms_history.py \
+            --output-root output/tamil_nadu_jobs \
+            --database data/tracker.sqlite3 \
+            --execute \
+            --report output/tamil_nadu_execution_report.json
+
+      - name: Persist Tamil Nadu SQLite history separately from live snapshot database
+        if: always() && hashFiles('data/tracker.sqlite3') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gzip -1 -c data/tracker.sqlite3 > /tmp/tracker-tamil-nadu.sqlite3.gz
+          if ! gh release view tracker-db-tamil-nadu-latest >/dev/null 2>&1; then
+            gh release create tracker-db-tamil-nadu-latest \
+              --title "Dugout Tamil Nadu tracker database (latest)" \
+              --notes "Persistent SQLite history for the independent Tamil Nadu SeatFinder collection workflow."
+          fi
+          gh release upload tracker-db-tamil-nadu-latest /tmp/tracker-tamil-nadu.sqlite3.gz \
+            --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Upload Tamil Nadu collection outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dugout-tamil-nadu-seatfinder-collection
+          path: |
+            output/tamil_nadu_collection_queue.json
+            output/tamil_nadu_execution_report.json
+            output/tamil_nadu_jobs
+            data/tracker.sqlite3
+          if-no-files-found: warn
+          retention-days: 90
