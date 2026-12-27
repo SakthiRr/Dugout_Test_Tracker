@@ -4,7 +4,7 @@
     {
       "movie_key": "avengers-doomsday",
       "title": "Avengers: Doomsday",
-      "enabled": false,
+      "enabled": true,
       "provider_movie_ids": {
         "district": "176735"
       }
