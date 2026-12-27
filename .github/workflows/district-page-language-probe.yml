@@ -1,0 +1,42 @@
+name: District page language-group probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: "Show date in IST (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-27"
+      city:
+        description: "District city slug"
+        required: true
+        default: "chennai"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TARGET_DATE: ${{ inputs.target_date }}
+      CITY: ${{ inputs.city }}
+    steps:
+      - name: Checkout experimental branch
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Probe public District pages
+        id: probe
+        run: node scripts/district_page_language_groups_probe.mjs
+      - name: Upload diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: district-page-language-probe-${{ inputs.target_date }}
+          path: artifacts/district-page-language-probe.json
+          if-no-files-found: warn
+          retention-days: 14
