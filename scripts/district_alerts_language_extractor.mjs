@@ -31,7 +31,7 @@ function pageUrl(movie, fmtGrpId = "", date = "") {
   return params.size ? `${base}?${params.toString()}` : base;
 }
 function parseNextData(html) {
-  const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)<\\/script>/);
+  const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
   if (!m) return null;
   try { return JSON.parse(m[1]); } catch { return null; }
 }
@@ -134,11 +134,11 @@ async function main() {
     total_language_groups: results.reduce((n, x) => n + x.language_groups.length, 0),
     total_district_alerts_sessions: results.reduce((n, x) => n + x.sessions.length, 0),
   };
-  fs.writeFileSync(path.join(OUT, "district_alerts_language_report.json"), JSON.stringify(summary, null, 2) + "\\n");
+  fs.writeFileSync(path.join(OUT, "district_alerts_language_report.json"), JSON.stringify(summary, null, 2) + "\n");
 }
 main().catch(err => {
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(path.join(OUT, "district_alerts_language_report.json"), JSON.stringify({ status: "error", error: String(err) }, null, 2) + "\\n");
+  fs.writeFileSync(path.join(OUT, "district_alerts_language_report.json"), JSON.stringify({ status: "error", error: String(err) }, null, 2) + "\n");
   console.error(err);
   process.exitCode = 1;
 });
