@@ -42,6 +42,14 @@ jobs:
       - name: Request District showtimes through SeatFinder
         if: steps.install.outcome == 'success'
         run: python scripts/run_district_seatfinder_language_probe.py
+      - name: Set up Node for District Alerts extractor
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Extract District language groups using District Alerts method
+        if: always() && steps.install.outcome == 'success'
+        run: node scripts/district_alerts_language_extractor.mjs
       - name: Extract language-related fields from SeatFinder raw responses
         if: always() && steps.install.outcome == 'success'
         run: |
