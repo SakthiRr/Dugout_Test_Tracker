@@ -1,0 +1,38 @@
+name: SeatSniper District language adapter (isolated)
+on:
+  workflow_dispatch:
+    inputs:
+      fixture_only:
+        description: "Run fixture parser tests only; no District network requests"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+permissions:
+  contents: read
+  actions: write
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated experiment branch
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run SeatSniper-derived parser tests
+        run: node --test tests/district-language-adapter/adapter.test.mjs
+      - name: Build fixture extraction report
+        run: |
+          mkdir -p tests/fixtures/district-language
+          cp tests/district-language-adapter/movie.html tests/fixtures/district-language/movie.html
+          node scripts/seatsniper_district_language_adapter.mjs
+      - name: Upload isolated language adapter artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seatsniper-district-language-adapter-${{ github.run_number }}
+          path: lab-output/seatsniper-language-adapter/report.json
+          if-no-files-found: error
+          retention-days: 14
