@@ -1,6 +1,9 @@
 name: Build India Collection Queue
 
 on:
+  push:
+    branches:
+      - experiment/india-multi-movie-queue
   workflow_dispatch:
     inputs:
       dates:
