@@ -57,3 +57,30 @@
 3. Confirm whether the District MCP terms/permissions allow the intended recurring automated collection before connecting it to a scheduled GitHub collector. The public MCP page is designed for connected AI apps; it does not by itself grant a third-party unattended scraping licence.
 4. Validate BMS only through an authorised/approved route; otherwise keep its provider status blocked/not verified.
 5. Add broader Tier 2/3 cinema markets beyond the 46 million-plus municipal candidates.
+
+
+## Existing live-seat-snapshot workflow audit
+
+Audited the existing `.github/workflows/live-seat-snapshot.yml` and historical run #51489738263 without changing or rerunning that workflow.
+
+- The workflow accepts one movie, one city, a date selection and a platform selection. It is therefore a city-scoped collector, not yet a nationwide multi-city/multi-movie scheduler.
+- Its steps restore a SQLite history database, run schema tests, install SeatFinder, discover shows, collect seat maps, build BMS category/area audits, upload artifacts and attempt to persist history.
+- **Access-route caveat:** the workflow explicitly starts a Cloudflare WARP SOCKS5 route before invoking SeatFinder. The historical artifact was produced through that route. It is not accepted here as proof of an authorised/permission-compliant collection route, and its provider records are not promoted into the India coverage registry. No WARP rerun or access-control workaround is part of this audit.
+- Historical run #51489738263 completed collection and uploaded the artifact, but the overall Actions run failed at its final database Git push. GitHub rejected `data/tracker.sqlite3` because the file was 171.29 MB, above GitHub's 100 MB per-file limit. The uploaded ZIP artifact was 26.5 MB and contained a 179.6 MB SQLite database plus JSON discovery/snapshot files. Thus a green upload step did not mean the whole workflow succeeded.
+- The historical summary reported 1,307 showtime records across BMS and District, 1,257 maps with summaries, and 428,668 seat records. It also reported 13,934 BMS booked seats without a detected price and an estimated face-value total, not verified gross. These are historical workflow outputs only; because of the WARP route and unresolved mapping/price issues, they are diagnostic evidence, not accepted coverage or verified box-office figures.
+- The stored schema contains useful dimensions for the tracker: platform, provider show ID, date, venue ID/name, screen, start time, language, format, category/area, seat label/status and price. The JSON records also preserve provider cinema/session references. However, the historical District rows showed blank language in the sampled records, while BMS language was populated. This does not solve the District language gap.
+- The workflow's BMS area-price audit is deliberately conservative: exact normalized description matches can be marked name-verified; ordinal/same-order matches remain unverified and are not eligible for gross. This is the correct direction for avoiding hardcoded category-code assumptions.
+- The workflow has no dedicated separate output fields for every required raw/normalized dimension in the old artifact schema. The current collector source has since added columns for raw language, subtitle language, projection, experience, presentation class and audio, but those columns were not present in the historical SQLite artifact inspected here. They still need live, permitted evidence tests.
+- Persistent history should remain in a replaceable Release asset or another database store, not be committed as a large SQLite binary to Git. The current workflow's fallback database commit is a reproducible failure mode at this size.
+
+### What can be reused safely
+
+- Reuse the **data model and parser concepts**: provider-scoped show IDs, cinema/session identity, per-seat snapshots, category-price evidence, movement history and explicit uncertainty.
+- Reuse the BMS area/category audit's conservative matching rules as a design reference only; BMS automation remains blocked pending an authorised feed or express permission.
+- Do not import the historical WARP-collected provider rows into the coverage registry or treat them as permission-cleared production evidence.
+- Keep the production live-snapshot workflow unchanged. Any future adapter or storage fix belongs on the isolated experiment branch and must be validated against permitted fixtures or an authorised provider route.
+
+### Current experiment queue status
+
+- Build India Collection Queue run #52179141203 completed successfully; all 6 queue tests passed.
+- The queue builder emitted **0 jobs** because all sample movie entries remain disabled. This verifies the planner and conservative gating, not live collection or nationwide readiness.
