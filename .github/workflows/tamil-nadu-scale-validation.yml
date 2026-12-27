@@ -1,6 +1,18 @@
 name: Tamil Nadu Scale-up Validation
 
 on:
+  push:
+    branches:
+      - experiment/tamil-nadu-seatfinder-expansion
+    paths:
+      - ".github/workflows/tamil-nadu-seatfinder-scale-up.yml"
+      - ".github/workflows/tamil-nadu-scale-validation.yml"
+      - "config/india_collection_targets.json"
+      - "config/movie_registry.json"
+      - "scripts/build_india_collection_queue.py"
+      - "scripts/run_india_collection_queue.py"
+      - "scripts/collect_bms_history.py"
+      - "tests/**"
   pull_request:
     branches:
       - experiment/india-multi-movie-queue
