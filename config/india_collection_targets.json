@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "coverage_note": "Starter target only. This is NOT a complete India city/venue directory. Add verified city targets before claiming nationwide coverage.",
+  "targets": [
+    {
+      "state": "Tamil Nadu",
+      "city": "Chennai",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}
