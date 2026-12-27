@@ -30,5 +30,7 @@ jobs:
           python-version: "3.12"
       - name: Compile Python sources
         run: python -m compileall -q scripts tests
+      - name: Install test dependency
+        run: python -m pip install requests
       - name: Run queue and collector tests
         run: PYTHONPATH=scripts python -m unittest discover -s tests -v
