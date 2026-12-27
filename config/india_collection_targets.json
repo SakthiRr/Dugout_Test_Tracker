@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "coverage_note": "This is a prioritised discovery seed, NOT a complete cinema-city directory or proof of BMS/District availability. Only Chennai is enabled as the existing trial target. Other cities remain disabled until provider city/location resolution and coverage tests are completed. Municipal boundaries can overlap; downstream venue/session deduplication must use stable provider/session identifiers.",
+  "coverage_note": "Tamil Nadu discovery scope includes all 38 district headquarters / representative district cinema-market towns. Targets are enabled for read-only SeatFinder discovery; this is a broad discovery seed, not a guarantee that either provider has listings in every town. Provider failures and empty results must be reported separately; do not treat them as zero-show proof.",
   "source": {
     "title": "NITI Aayog, Moving Towards Effective City Government - A Framework for Million-Plus Cities, Annexure 4",
     "url": "https://www.niti.gov.in/node/2278",
@@ -388,47 +388,6 @@
           "languages": [
             "Hindi",
             "English"
-          ],
-          "completeness": "partial_or_unverified",
-          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
-        },
-        "bms": {
-          "status": "not_verified",
-          "checked_at": "2026-12-28",
-          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
-        }
-      }
-    },
-    {
-      "target_id": "chennai",
-      "state": "Tamil Nadu",
-      "city": "Chennai",
-      "aliases": [],
-      "source": "niti_million_plus_municipal_corporations_2011",
-      "coverage_status": "trial_enabled",
-      "enabled": true,
-      "timezone": "Asia/Kolkata",
-      "provider_coverage": {
-        "district": {
-          "status": "showtimes_verified",
-          "checked_at": "2026-12-28",
-          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
-          "query_city": "Chennai",
-          "coordinates": {
-            "lat": 12.959950527158433,
-            "lng": 80.12616146673949
-          },
-          "city_id": "34",
-          "city_key": "chennai",
-          "sample_movie_id": "176735",
-          "sample_movie_title": "Avengers: Doomsday",
-          "show_date": "2026-12-28",
-          "returned_cinemas": 15,
-          "returned_sessions": 18,
-          "languages": [
-            "Tamil",
-            "English",
-            "Hindi"
           ],
           "completeness": "partial_or_unverified",
           "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
@@ -1200,16 +1159,6 @@
       "timezone": "Asia/Kolkata"
     },
     {
-      "target_id": "coimbatore",
-      "state": "Tamil Nadu",
-      "city": "Coimbatore",
-      "aliases": [],
-      "source": "niti_million_plus_municipal_corporations_2011",
-      "coverage_status": "candidate_pending_provider_validation",
-      "enabled": false,
-      "timezone": "Asia/Kolkata"
-    },
-    {
       "target_id": "vijayawada",
       "state": "Andhra Pradesh",
       "city": "Vijayawada",
@@ -1223,16 +1172,6 @@
       "target_id": "jodhpur",
       "state": "Rajasthan",
       "city": "Jodhpur",
-      "aliases": [],
-      "source": "niti_million_plus_municipal_corporations_2011",
-      "coverage_status": "candidate_pending_provider_validation",
-      "enabled": false,
-      "timezone": "Asia/Kolkata"
-    },
-    {
-      "target_id": "madurai",
-      "state": "Tamil Nadu",
-      "city": "Madurai",
       "aliases": [],
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
@@ -1258,6 +1197,422 @@
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
       "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "chennai",
+      "state": "Tamil Nadu",
+      "city": "Chennai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "trial_enabled",
+      "enabled": true,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Chennai",
+          "coordinates": {
+            "lat": 12.959950527158433,
+            "lng": 80.12616146673949
+          },
+          "city_id": "34",
+          "city_key": "chennai",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 18,
+          "languages": [
+            "Tamil",
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "chengalpattu",
+      "state": "Tamil Nadu",
+      "city": "Chengalpattu",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kanchipuram",
+      "state": "Tamil Nadu",
+      "city": "Kanchipuram",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tiruvallur",
+      "state": "Tamil Nadu",
+      "city": "Tiruvallur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "vellore",
+      "state": "Tamil Nadu",
+      "city": "Vellore",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ranipet",
+      "state": "Tamil Nadu",
+      "city": "Ranipet",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tirupattur",
+      "state": "Tamil Nadu",
+      "city": "Tirupattur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tiruvannamalai",
+      "state": "Tamil Nadu",
+      "city": "Tiruvannamalai",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "villupuram",
+      "state": "Tamil Nadu",
+      "city": "Villupuram",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kallakurichi",
+      "state": "Tamil Nadu",
+      "city": "Kallakurichi",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "cuddalore",
+      "state": "Tamil Nadu",
+      "city": "Cuddalore",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "dharmapuri",
+      "state": "Tamil Nadu",
+      "city": "Dharmapuri",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "krishnagiri",
+      "state": "Tamil Nadu",
+      "city": "Krishnagiri",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "salem",
+      "state": "Tamil Nadu",
+      "city": "Salem",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "namakkal",
+      "state": "Tamil Nadu",
+      "city": "Namakkal",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "erode",
+      "state": "Tamil Nadu",
+      "city": "Erode",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tiruppur",
+      "state": "Tamil Nadu",
+      "city": "Tiruppur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "coimbatore",
+      "state": "Tamil Nadu",
+      "city": "Coimbatore",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ooty",
+      "state": "Tamil Nadu",
+      "city": "Ooty",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "karur",
+      "state": "Tamil Nadu",
+      "city": "Karur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tiruchirappalli",
+      "state": "Tamil Nadu",
+      "city": "Tiruchirappalli",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "perambalur",
+      "state": "Tamil Nadu",
+      "city": "Perambalur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ariyalur",
+      "state": "Tamil Nadu",
+      "city": "Ariyalur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "thanjavur",
+      "state": "Tamil Nadu",
+      "city": "Thanjavur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tiruvarur",
+      "state": "Tamil Nadu",
+      "city": "Tiruvarur",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "nagapattinam",
+      "state": "Tamil Nadu",
+      "city": "Nagapattinam",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "mayiladuthurai",
+      "state": "Tamil Nadu",
+      "city": "Mayiladuthurai",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "pudukkottai",
+      "state": "Tamil Nadu",
+      "city": "Pudukkottai",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "karaikudi",
+      "state": "Tamil Nadu",
+      "city": "Karaikudi",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "madurai",
+      "state": "Tamil Nadu",
+      "city": "Madurai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "theni",
+      "state": "Tamil Nadu",
+      "city": "Theni",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "dindigul",
+      "state": "Tamil Nadu",
+      "city": "Dindigul",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ramanathapuram",
+      "state": "Tamil Nadu",
+      "city": "Ramanathapuram",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "virudhunagar",
+      "state": "Tamil Nadu",
+      "city": "Virudhunagar",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "thoothukudi",
+      "state": "Tamil Nadu",
+      "city": "Thoothukudi",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tirunelveli",
+      "state": "Tamil Nadu",
+      "city": "Tirunelveli",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "tenkasi",
+      "state": "Tamil Nadu",
+      "city": "Tenkasi",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "nagercoil",
+      "state": "Tamil Nadu",
+      "city": "Nagercoil",
+      "aliases": [],
+      "source": "Tamil Nadu district headquarters and cinema-market discovery seed",
+      "coverage_status": "candidate_enabled_for_discovery",
+      "enabled": true,
+      "timezone": "Asia/Kolkata"
     }
-  ]
+  ],
+  "tamil_nadu_scope": {
+    "target_count": 38,
+    "basis": "38 districts; one district headquarters or representative district cinema-market town per district",
+    "coverage_status": "discovery_enabled_provider_validation_pending"
+  }
 }
