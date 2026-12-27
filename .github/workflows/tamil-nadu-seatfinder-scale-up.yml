@@ -1,11 +1,6 @@
 name: Tamil Nadu SeatFinder Scale-up
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/tamil-nadu-seatfinder-scale-up.yml"
   workflow_dispatch:
     inputs:
       dates:
