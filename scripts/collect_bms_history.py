@@ -605,7 +605,7 @@ def main():
 
     totals = {"dates_discovered":len(dates),"dates_succeeded":0,"dates_failed":0,
               "showtimes_discovered":0,"shows_returned":0,"maps_with_summary":0,
-              "seat_records":0,"booked":0,"available":0,"unknown":0,
+              "seat_records":0,"capacity":0,"booked":0,"available":0,"unknown":0,
               "held":0,"blocked":0,"estimated_face_value":0.0,"priced_booked_seats":0,
               "missing_booked_prices":0,"warnings":0}
     date_results = []
@@ -673,6 +673,7 @@ def main():
                 if valid:
                     result["maps_with_summary"] += 1
                     totals["maps_with_summary"] += 1
+                    totals["capacity"] += int(summary["total"])
                     totals["booked"] += confirmed_booked
                     totals["available"] += int(summary["available"])
                     totals["unknown"] += int(by_status.get("unknown",0) or 0)
@@ -864,8 +865,8 @@ def main():
         "method_2_verified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]=="verified"),
         "method_2_unverified_class_records":sum(1 for x in class_sales_reconciliation if x["mapping_status"]!="verified"),
         "method_2_verified_gross_by_venue_records":len(class_sales_gross_by_venue),
-        "occupancy_pct":round(100*totals["booked"]/(totals["booked"]+totals["available"]),2)
-            if totals["booked"]+totals["available"] else None,
+        "occupancy_pct":round(100*totals["booked"]/totals["capacity"],2)
+            if totals["capacity"] else None,
         "estimated_face_value_inr":round(totals["estimated_face_value"],2),
         "seat_movements_this_run":movement_counts,"database_counts":db_counts,
         "failures":failures,"database_path":str(db_path)
