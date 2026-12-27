@@ -20,7 +20,7 @@ class IndiaQueueTests(unittest.TestCase):
         jobs = build_jobs(self.movies, self.targets,
                           ["2026-12-29", "2026-12-28", "2026-12-28"],
                           ["district", "bms"])
-        self.assertEqual(len(jobs), 4)
+        self.assertEqual(len(jobs), 8)
         self.assertEqual(jobs[0]["date"], "2026-12-28")
         district = next(x for x in jobs if x["platform"] == "district")
         self.assertEqual(district["provider_movie_id"], "123")
