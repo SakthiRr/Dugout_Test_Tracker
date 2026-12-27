@@ -41,6 +41,19 @@ class IndiaQueueTests(unittest.TestCase):
         batches = chunk_jobs(jobs, 3)
         self.assertEqual([x["job_count"] for x in batches], [3, 1])
 
+    def test_india_coverage_registry_is_explicit_and_conservative(self):
+        from pathlib import Path
+        import json
+
+        registry = json.loads(Path("config/india_collection_targets.json").read_text())
+        self.assertEqual(len(registry["jurisdictions"]), 36)
+        self.assertEqual(len(registry["targets"]), 46)
+        enabled = [x for x in registry["targets"] if x.get("enabled")]
+        self.assertEqual([x["city"] for x in enabled], ["Chennai"])
+        self.assertTrue(all(x["coverage_status"] == "candidate_pending_provider_validation"
+                            for x in registry["targets"] if not x.get("enabled")))
+        self.assertIn("NOT a complete cinema-city directory", registry["coverage_note"])
+
     def test_invalid_date_rejected(self):
         with self.assertRaises(ValueError):
             build_jobs(self.movies, self.targets, ["not-a-date"], ["bms"])
