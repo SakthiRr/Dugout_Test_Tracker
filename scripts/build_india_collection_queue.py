@@ -23,7 +23,7 @@ def load_json(path: str | Path) -> dict[str, Any]:
 
 
 def build_jobs(registry: dict, targets_doc: dict, dates: list[str],
-               platforms: list[str]) -> list[dict]:
+               platforms: list[str], states: list[str] | None = None) -> list[dict]:
     movies = registry.get("movies", [])
     targets = targets_doc.get("targets", [])
     if not isinstance(movies, list) or not isinstance(targets, list):
@@ -34,6 +34,7 @@ def build_jobs(registry: dict, targets_doc: dict, dates: list[str],
         date.fromisoformat(item)
 
     clean_platforms = sorted(set(platforms))
+    clean_states = {str(x).strip().casefold() for x in (states or []) if str(x).strip()}
     allowed = {"bms", "district", "both"}
     if not clean_platforms or set(clean_platforms) - allowed:
         raise ValueError("platforms must contain bms, district, or both")
@@ -50,6 +51,8 @@ def build_jobs(registry: dict, targets_doc: dict, dates: list[str],
         provider_ids = movie.get("provider_movie_ids") or {}
 
         for target in targets:
+            if clean_states and str(target.get("state", "")).strip().casefold() not in clean_states:
+                continue
             if not target.get("enabled", False):
                 continue
             city = str(target.get("city", "")).strip()
@@ -100,14 +103,17 @@ def main() -> None:
     parser.add_argument("--targets", default="config/india_collection_targets.json")
     parser.add_argument("--dates", required=True,
                         help="Comma-separated ISO dates, e.g. 2026-12-28,2026-12-29")
-    parser.add_argument("--platforms", default="bms,district")
+    parser.add_argument("--platforms", default="both")
+    parser.add_argument("--states", default="",
+                        help="Optional comma-separated state/jurisdiction filter, e.g. Tamil Nadu")
     parser.add_argument("--batch-size", type=int, default=100)
     parser.add_argument("--output", default="output/india_collection_queue.json")
     args = parser.parse_args()
 
     jobs = build_jobs(load_json(args.movies), load_json(args.targets),
                       [x.strip() for x in args.dates.split(",") if x.strip()],
-                      [x.strip().lower() for x in args.platforms.split(",") if x.strip()])
+                      [x.strip().lower() for x in args.platforms.split(",") if x.strip()],
+                      [x.strip() for x in args.states.split(",") if x.strip()])
     batches = chunk_jobs(jobs, args.batch_size)
     result = {
         "schema_version": 1,
@@ -115,7 +121,8 @@ def main() -> None:
         "job_count": len(jobs),
         "batch_size": args.batch_size,
         "batch_count": len(batches),
-        "coverage_note": "Queue coverage is limited to enabled registry entries; it does not imply complete India coverage.",
+        "coverage_note": "Queue includes enabled registry entries matching the optional state filter; it does not prove provider-wide city or show coverage.",
+        "state_filter": [x.strip() for x in args.states.split(",") if x.strip()],
         "batches": batches,
     }
     output = Path(args.output)

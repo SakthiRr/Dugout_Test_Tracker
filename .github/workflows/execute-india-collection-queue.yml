@@ -33,7 +33,7 @@ on:
       max_jobs:
         description: Maximum jobs to execute (0 = no additional limit)
         required: true
-        default: "2"
+        default: "0"
         type: string
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
       QUEUE_PLATFORMS: ${{ inputs.platforms || 'bms,district' }}
       QUEUE_BATCH_SIZE: ${{ inputs.batch_size || '25' }}
       EXECUTE_LIVE: ${{ inputs.execute || 'false' }}
-      MAX_JOBS: ${{ inputs.max_jobs || '2' }}
+      MAX_JOBS: ${{ inputs.max_jobs || '0' }}
     steps:
       - name: Checkout experiment branch
         uses: actions/checkout@v4

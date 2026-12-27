@@ -66,6 +66,12 @@ class IndiaQueueTests(unittest.TestCase):
         self.assertTrue(all(x["provider_coverage"]["bms"]["status"] == "not_verified"
                             for x in district_verified))
 
+    def test_state_filter_limits_queue_to_requested_state(self):
+        jobs = build_jobs(self.movies, self.targets, ["2026-12-28"], ["both"],
+                          ["Tamil Nadu"])
+        self.assertEqual({x["city"] for x in jobs}, {"Chennai"})
+        self.assertEqual(len(jobs), 1)
+
     def test_invalid_date_rejected(self):
         with self.assertRaises(ValueError):
             build_jobs(self.movies, self.targets, ["not-a-date"], ["bms"])
