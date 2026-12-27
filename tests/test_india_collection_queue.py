@@ -26,10 +26,10 @@ class IndiaQueueTests(unittest.TestCase):
         self.assertEqual(district["provider_movie_id"], "123")
         self.assertEqual({x["city"] for x in jobs}, {"Chennai", "Kochi"})
 
-    def test_both_platforms_use_combined_jobs(self):
+    def test_both_expands_to_individual_provider_jobs(self):
         jobs = build_jobs(self.movies, self.targets, ["2026-12-28"], ["both"])
-        self.assertEqual({x["platform"] for x in jobs}, {"both"})
-        self.assertEqual(len(jobs), 2)
+        self.assertEqual({x["platform"] for x in jobs}, {"bms", "district"})
+        self.assertEqual(len(jobs), 4)
 
     def test_disabled_entries_are_excluded(self):
         jobs = build_jobs(self.movies, self.targets, ["2026-12-28"], ["bms"])
@@ -52,9 +52,11 @@ class IndiaQueueTests(unittest.TestCase):
 
         registry = json.loads(Path("config/india_collection_targets.json").read_text())
         self.assertEqual(len(registry["jurisdictions"]), 36)
-        self.assertEqual(len(registry["targets"]), 46)
+        self.assertEqual(len(registry["targets"]), 81)
         enabled = [x for x in registry["targets"] if x.get("enabled")]
-        self.assertEqual([x["city"] for x in enabled], ["Chennai"])
+        self.assertEqual(len(enabled), 38)
+        self.assertIn("Chennai", {x["city"] for x in enabled})
+        self.assertTrue(all(x["state"] == "Tamil Nadu" for x in enabled))
         self.assertTrue(all(x["coverage_status"] == "candidate_pending_provider_validation"
                             for x in registry["targets"] if not x.get("enabled")))
         self.assertIn("NOT a complete cinema-city directory", registry["coverage_note"])
@@ -70,7 +72,7 @@ class IndiaQueueTests(unittest.TestCase):
         jobs = build_jobs(self.movies, self.targets, ["2026-12-28"], ["both"],
                           ["Tamil Nadu"])
         self.assertEqual({x["city"] for x in jobs}, {"Chennai"})
-        self.assertEqual(len(jobs), 1)
+        self.assertEqual(len(jobs), 76)
 
     def test_invalid_date_rejected(self):
         with self.assertRaises(ValueError):
