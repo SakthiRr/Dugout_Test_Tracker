@@ -1,4 +1,4 @@
-name: District page language-group probe
+name: District SeatFinder language extraction probe
 
 on:
   workflow_dispatch:
@@ -18,25 +18,46 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     env:
       TARGET_DATE: ${{ inputs.target_date }}
       CITY: ${{ inputs.city }}
     steps:
-      - name: Checkout experimental branch
+      - name: Checkout tracker scripts
         uses: actions/checkout@v4
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - name: Checkout SeatFinder extraction utilities
+        uses: actions/checkout@v4
         with:
-          node-version: "20"
-      - name: Probe public District pages
-        id: probe
-        run: node scripts/district_page_language_groups_probe.mjs
-      - name: Upload diagnostic report
+          ref: district-route-lab
+          path: seatfinder-lab
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned SeatFinder
+        id: install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
+      - name: Request District showtimes through SeatFinder
+        if: steps.install.outcome == 'success'
+        run: python scripts/run_district_seatfinder_language_probe.py
+      - name: Extract language-related fields from SeatFinder raw responses
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          python seatfinder-lab/scripts/probe_seatfinder_district_language.py \
+            --input lab-output \
+            --output lab-output/language-report/seatfinder_language_fields.json
+      - name: Record install failure
+        if: steps.install.outcome != 'success'
+        run: |
+          mkdir -p lab-output/language-report
+          printf '{"status":"not_executed","reason":"SeatFinder installation failed."}\n' > lab-output/language-report/seatfinder_language_fields.json
+      - name: Upload SeatFinder request and extraction evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: district-page-language-probe-${{ inputs.target_date }}
-          path: artifacts/district-page-language-probe.json
+          name: district-seatfinder-language-probe-${{ inputs.target_date }}
+          path: lab-output
           if-no-files-found: warn
           retention-days: 14
