@@ -29,9 +29,9 @@
 | Kanpur | Kanpur | Not exposed in returned popular-city list | 7 | 20 | Hindi, English |
 | Nagpur | Nagpur | Not exposed in returned popular-city list | 3 | 10 | Hindi, English |
 | Indore | Indore | Not exposed in returned popular-city list | 15 | 74 | Hindi, English |
-| Thane | Thane | Not exposed in returned popular-city list | 15 | 49 | English, Hindi |
+| Thane | Thane | Not exposed in returned popular-city list | 15 | 49 | English, Hindi |\n| Bhopal | Bhopal | Not exposed in returned popular-city list | 5 | 18 | Hindi, English |\n| Visakhapatnam | Visakhapatnam | Not exposed in returned popular-city list | 7 | 20 | English, Telugu |\n| Patna | Patna | Not exposed in returned popular-city list | 7 | 20 | Hindi, English |\n| Vadodara | Vadodara | Not exposed in returned popular-city list | 15 | 42 | Hindi, English |\n| Pimpri-Chinchwad | Pimpri-Chinchwad place point | No canonical city ID returned | 15 | 72 | English, Hindi |
 
-**Interpretation:** 15/15 tested locations returned at least one cinema/session for this title/date. This is evidence of a working District discovery route for these city points, not proof of full city inventory. Several responses returned exactly 15 cinemas, suggesting a response cap or limited page; counts must not be treated as city totals. Even the smaller counts for Kanpur and Nagpur are not declared exhaustive. The District city list returned only a subset of city IDs/keys in its first visible page; coordinate-based showtime lookups succeeded for all 15.
+**Interpretation:** 20/20 tested locations returned at least one cinema/session for this title/date. This is evidence of a working District discovery route for these city points, not proof of full city inventory. Several responses returned exactly 15 cinemas, suggesting a response cap or limited page; counts must not be treated as city totals. Even the smaller counts for Kanpur and Nagpur are not declared exhaustive. The District city list returned only a subset of city IDs/keys in its first visible page; coordinate-based showtime lookups succeeded for all 20. Pimpri-Chinchwad resolved only as a place point, and its result set overlaps Pune (including venues in both areas), demonstrating why city labels cannot be used as the sole deduplication key.
 
 ## BMS status
 
@@ -44,7 +44,7 @@
 
 ## Registry policy
 
-- The 15 successful District probes are recorded under each target's `provider_coverage.district`.
+- The 20 successful District probes are recorded under each target's `provider_coverage.district`.
 - BMS remains `not_verified`.
 - The city `enabled` flags are unchanged: Chennai remains the only trial-enabled city. Provider discovery evidence alone does not establish full coverage, reliable pagination, seat-map availability, or gross-quality readiness.
 - No city is enabled for BMS based on unofficial endpoint documentation.
