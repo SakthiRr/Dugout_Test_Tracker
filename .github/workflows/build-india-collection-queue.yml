@@ -35,7 +35,7 @@ jobs:
     env:
       QUEUE_DATES: ${{ inputs.dates || '2026-12-29' }}
       QUEUE_STATES: 'Tamil Nadu'
-      QUEUE_PLATFORMS: ${{ inputs.platforms || 'bms,district' }}
+      QUEUE_PLATFORMS: ${{ inputs.platforms || 'both' }}
       QUEUE_BATCH_SIZE: ${{ inputs.batch_size || '100' }}
     steps:
       - name: Checkout queue experiment
