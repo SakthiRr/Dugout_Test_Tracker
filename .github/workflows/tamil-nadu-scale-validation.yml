@@ -1,0 +1,34 @@
+name: Tamil Nadu Scale-up Validation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/tamil-nadu-seatfinder-scale-up.yml"
+      - ".github/workflows/tamil-nadu-scale-validation.yml"
+      - "config/india_collection_targets.json"
+      - "config/movie_registry.json"
+      - "scripts/build_india_collection_queue.py"
+      - "scripts/run_india_collection_queue.py"
+      - "scripts/collect_bms_history.py"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q scripts tests
+      - name: Run queue and collector tests
+        run: PYTHONPATH=scripts python -m unittest discover -s tests -v
