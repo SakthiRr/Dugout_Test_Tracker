@@ -1,0 +1,53 @@
+name: Build India Collection Queue
+
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: Comma-separated show dates (YYYY-MM-DD)
+        required: true
+        default: "2026-12-29"
+        type: string
+      platforms:
+        description: Providers to include
+        required: true
+        default: "bms,district"
+        type: choice
+        options:
+          - bms,district
+          - bms
+          - district
+      batch_size:
+        description: Jobs per batch
+        required: true
+        default: "100"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-queue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout queue experiment
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate queue planner
+        run: python -m unittest tests/test_india_collection_queue.py -v
+      - name: Build bounded collection queue
+        run: |
+          python scripts/build_india_collection_queue.py \
+            --dates "${{ inputs.dates }}" \
+            --platforms "${{ inputs.platforms }}" \
+            --batch-size "${{ inputs.batch_size }}" \
+            --output output/india_collection_queue.json
+      - name: Upload queue manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: india-collection-queue
+          path: output/india_collection_queue.json
+          retention-days: 30
