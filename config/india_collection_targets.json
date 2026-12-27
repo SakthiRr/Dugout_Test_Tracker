@@ -1,0 +1,1263 @@
+{
+  "schema_version": 2,
+  "coverage_note": "This is a prioritised discovery seed, NOT a complete cinema-city directory or proof of BMS/District availability. Only Chennai is enabled as the existing trial target. Other cities remain disabled until provider city/location resolution and coverage tests are completed. Municipal boundaries can overlap; downstream venue/session deduplication must use stable provider/session identifiers.",
+  "source": {
+    "title": "NITI Aayog, Moving Towards Effective City Government - A Framework for Million-Plus Cities, Annexure 4",
+    "url": "https://www.niti.gov.in/node/2278",
+    "basis": "46 municipal corporations with population of 1,000,000+ based on Census of India 2011; current state assignments updated where required (Hyderabad -> Telangana).",
+    "census_year": 2011
+  },
+  "jurisdictions": [
+    {
+      "name": "Andhra Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Arunachal Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Assam",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Bihar",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Chhattisgarh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Goa",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Gujarat",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Haryana",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Himachal Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Jharkhand",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Karnataka",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Kerala",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Madhya Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Maharashtra",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Manipur",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Meghalaya",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Mizoram",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Nagaland",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Odisha",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Punjab",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Rajasthan",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Sikkim",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Tamil Nadu",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Telangana",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Tripura",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Uttar Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Uttarakhand",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "West Bengal",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Andaman and Nicobar Islands",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Chandigarh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Dadra and Nagar Haveli and Daman and Diu",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Delhi",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Jammu and Kashmir",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Ladakh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Lakshadweep",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Puducherry",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    }
+  ],
+  "targets": [
+    {
+      "target_id": "greater-mumbai",
+      "state": "Maharashtra",
+      "city": "Greater Mumbai",
+      "aliases": [
+        "Mumbai"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Mumbai",
+          "coordinates": {
+            "lat": 19.128567073099326,
+            "lng": 72.87749886851958
+          },
+          "city_id": "20",
+          "city_key": "mumbai",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 75,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "delhi",
+      "state": "Delhi",
+      "city": "Delhi",
+      "aliases": [
+        "New Delhi"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Delhi",
+          "coordinates": {
+            "lat": 28.6139,
+            "lng": 77.209
+          },
+          "city_id": "9",
+          "city_key": "delhi-ncr",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 47,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "bengaluru",
+      "state": "Karnataka",
+      "city": "Bengaluru",
+      "aliases": [
+        "Bangalore"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Bengaluru",
+          "coordinates": {
+            "lat": 12.999581446760843,
+            "lng": 77.63576701984482
+          },
+          "city_id": "4",
+          "city_key": "bengaluru",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 91,
+          "languages": [
+            "English",
+            "Hindi",
+            "Telugu"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "hyderabad",
+      "state": "Telangana",
+      "city": "Hyderabad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Hyderabad",
+          "coordinates": {
+            "lat": 17.39784178559756,
+            "lng": 78.47682085228203
+          },
+          "city_id": "12",
+          "city_key": "hyderabad",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 47,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "ahmedabad",
+      "state": "Gujarat",
+      "city": "Ahmedabad",
+      "aliases": [
+        "Ahmadabad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Ahmedabad",
+          "coordinates": {
+            "lat": 23.033938956712916,
+            "lng": 72.57696301365426
+          },
+          "city_id": "1",
+          "city_key": "ahmedabad",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 58,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "chennai",
+      "state": "Tamil Nadu",
+      "city": "Chennai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "trial_enabled",
+      "enabled": true,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Chennai",
+          "coordinates": {
+            "lat": 12.959950527158433,
+            "lng": 80.12616146673949
+          },
+          "city_id": "34",
+          "city_key": "chennai",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 18,
+          "languages": [
+            "Tamil",
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "kolkata",
+      "state": "West Bengal",
+      "city": "Kolkata",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Kolkata",
+          "coordinates": {
+            "lat": 22.52767207149221,
+            "lng": 88.38116716391274
+          },
+          "city_id": "15",
+          "city_key": "kolkata",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 32,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "surat",
+      "state": "Gujarat",
+      "city": "Surat",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Surat",
+          "coordinates": {
+            "lat": 21.19419862749424,
+            "lng": 72.88946760319986
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 65,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "pune",
+      "state": "Maharashtra",
+      "city": "Pune",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Pune",
+          "coordinates": {
+            "lat": 18.525186644572884,
+            "lng": 73.85291481807889
+          },
+          "city_id": "23",
+          "city_key": "pune",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 78,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "jaipur",
+      "state": "Rajasthan",
+      "city": "Jaipur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Jaipur",
+          "coordinates": {
+            "lat": 26.87509306007696,
+            "lng": 75.81219302190809
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 54,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "lucknow",
+      "state": "Uttar Pradesh",
+      "city": "Lucknow",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Lucknow",
+          "coordinates": {
+            "lat": 26.844575336670005,
+            "lng": 80.94515726231208
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 67,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "kanpur",
+      "state": "Uttar Pradesh",
+      "city": "Kanpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Kanpur",
+          "coordinates": {
+            "lat": 26.450385599825687,
+            "lng": 80.31930970976444
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 7,
+          "returned_sessions": 20,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "nagpur",
+      "state": "Maharashtra",
+      "city": "Nagpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Nagpur",
+          "coordinates": {
+            "lat": 21.143227323268306,
+            "lng": 79.07964957115801
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 3,
+          "returned_sessions": 10,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "indore",
+      "state": "Madhya Pradesh",
+      "city": "Indore",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Indore",
+          "coordinates": {
+            "lat": 22.729882696795542,
+            "lng": 75.86616142201474
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 74,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "thane",
+      "state": "Maharashtra",
+      "city": "Thane",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Thane",
+          "coordinates": {
+            "lat": 19.20101018088369,
+            "lng": 73.0049367822711
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 49,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "bhopal",
+      "state": "Madhya Pradesh",
+      "city": "Bhopal",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Bhopal",
+          "location_resolution": "city",
+          "coordinates": {
+            "lat": 23.222548521741,
+            "lng": 77.42174863870895
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 5,
+          "returned_sessions": 18,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "visakhapatnam",
+      "state": "Andhra Pradesh",
+      "city": "Visakhapatnam",
+      "aliases": [
+        "Vizag"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Visakhapatnam",
+          "location_resolution": "city",
+          "coordinates": {
+            "lat": 17.68855248845001,
+            "lng": 83.21436606156927
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 7,
+          "returned_sessions": 20,
+          "languages": [
+            "English",
+            "Telugu"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "pimpri-chinchwad",
+      "state": "Maharashtra",
+      "city": "Pimpri-Chinchwad",
+      "aliases": [
+        "Pimpri Chinchwad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Pimpri Chinchwad",
+          "location_resolution": "google_place",
+          "coordinates": {
+            "lat": 18.6263131,
+            "lng": 73.805498
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 72,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Resolved to a place point rather than a canonical city entry. Results include Pune/PCMC venues; treat as an overlapping search area and deduplicate by provider cinema/session IDs."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "patna",
+      "state": "Bihar",
+      "city": "Patna",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Patna",
+          "location_resolution": "city",
+          "coordinates": {
+            "lat": 25.580741707540348,
+            "lng": 85.14649341488233
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 7,
+          "returned_sessions": 20,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "vadodara",
+      "state": "Gujarat",
+      "city": "Vadodara",
+      "aliases": [
+        "Baroda"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Vadodara",
+          "location_resolution": "city",
+          "coordinates": {
+            "lat": 22.322127049441477,
+            "lng": 73.17816762729483
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 42,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
+    },
+    {
+      "target_id": "ghaziabad",
+      "state": "Uttar Pradesh",
+      "city": "Ghaziabad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ludhiana",
+      "state": "Punjab",
+      "city": "Ludhiana",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "agra",
+      "state": "Uttar Pradesh",
+      "city": "Agra",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "nashik",
+      "state": "Maharashtra",
+      "city": "Nashik",
+      "aliases": [
+        "Nasik"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "faridabad",
+      "state": "Haryana",
+      "city": "Faridabad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "meerut",
+      "state": "Uttar Pradesh",
+      "city": "Meerut",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "rajkot",
+      "state": "Gujarat",
+      "city": "Rajkot",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kalyan-dombivli",
+      "state": "Maharashtra",
+      "city": "Kalyan-Dombivli",
+      "aliases": [
+        "Kalyan Dombivli"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "vasai-virar",
+      "state": "Maharashtra",
+      "city": "Vasai-Virar",
+      "aliases": [
+        "Vasai Virar"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "varanasi",
+      "state": "Uttar Pradesh",
+      "city": "Varanasi",
+      "aliases": [
+        "Banaras"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "srinagar",
+      "state": "Jammu and Kashmir",
+      "city": "Srinagar",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "chhatrapati-sambhajinagar",
+      "state": "Maharashtra",
+      "city": "Chhatrapati Sambhajinagar",
+      "aliases": [
+        "Aurangabad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "dhanbad",
+      "state": "Jharkhand",
+      "city": "Dhanbad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "amritsar",
+      "state": "Punjab",
+      "city": "Amritsar",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "navi-mumbai",
+      "state": "Maharashtra",
+      "city": "Navi Mumbai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "prayagraj",
+      "state": "Uttar Pradesh",
+      "city": "Prayagraj",
+      "aliases": [
+        "Allahabad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "howrah",
+      "state": "West Bengal",
+      "city": "Howrah",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ranchi",
+      "state": "Jharkhand",
+      "city": "Ranchi",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "jabalpur",
+      "state": "Madhya Pradesh",
+      "city": "Jabalpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "gwalior",
+      "state": "Madhya Pradesh",
+      "city": "Gwalior",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "coimbatore",
+      "state": "Tamil Nadu",
+      "city": "Coimbatore",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "vijayawada",
+      "state": "Andhra Pradesh",
+      "city": "Vijayawada",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "jodhpur",
+      "state": "Rajasthan",
+      "city": "Jodhpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "madurai",
+      "state": "Tamil Nadu",
+      "city": "Madurai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "raipur",
+      "state": "Chhattisgarh",
+      "city": "Raipur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kota",
+      "state": "Rajasthan",
+      "city": "Kota",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}
