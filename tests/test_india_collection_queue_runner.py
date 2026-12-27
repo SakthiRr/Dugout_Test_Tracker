@@ -26,12 +26,10 @@ class IndiaQueueRunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             flatten_jobs(broken)
 
-    def test_combined_both_platforms_are_passed_unchanged(self):
+    def test_both_is_not_passed_to_seatfinder(self):
         job = {"job_id": "both1", "movie": "Film A", "city": "Chennai", "date": "2026-12-29", "platform": "both"}
-        command = collector_command(job, "collector.py", "out", "db.sqlite3")
-        self.assertEqual(command[command.index("--platform") + 1], "both")
-        result = run_queue({"job_count": 1, "batches": [{"jobs": [job]}]}, "collector.py", "out", "db.sqlite3", False)
-        self.assertEqual(result["planned_count"], 1)
+        with self.assertRaisesRegex(ValueError, "Unsupported platform"):
+            flatten_jobs({"batches": [{"jobs": [job]}]})
 
     def test_live_execution_refuses_empty_queue(self):
         with self.assertRaisesRegex(ValueError, "zero enabled jobs"):
