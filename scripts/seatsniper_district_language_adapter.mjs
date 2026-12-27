@@ -10,7 +10,7 @@ function fail(message) { throw new Error(message); }
 function record(value) { return value && typeof value === "object" && !Array.isArray(value); }
 
 export function parseNextData(html) {
-  const match = html.match(/<script\\b[^>]*\\bid=["']__NEXT_DATA__["'][^>]*>([\\s\\S]*?)<\\/script>/i);
+  const match = html.match(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
   if (!match) fail("missing __NEXT_DATA__ script");
   try { return JSON.parse(match[1]); } catch { fail("invalid __NEXT_DATA__ JSON"); }
 }
@@ -125,5 +125,5 @@ const report = {
   note: "Fixture parser validation only; not evidence of live District availability."
 };
 fs.mkdirSync("lab-output/seatsniper-language-adapter", { recursive: true });
-fs.writeFileSync("lab-output/seatsniper-language-adapter/report.json", JSON.stringify(report, null, 2) + "\\n");
+fs.writeFileSync("lab-output/seatsniper-language-adapter/report.json", JSON.stringify(report, null, 2) + "\n");
 console.log(JSON.stringify({ ...report, sessions: result.sessions.length ? "[written to artifact]" : [] }, null, 2));
