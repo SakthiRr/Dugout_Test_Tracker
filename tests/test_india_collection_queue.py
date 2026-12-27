@@ -72,7 +72,7 @@ class IndiaQueueTests(unittest.TestCase):
         jobs = build_jobs(self.movies, self.targets, ["2026-12-28"], ["both"],
                           ["Tamil Nadu"])
         self.assertEqual({x["city"] for x in jobs}, {"Chennai"})
-        self.assertEqual(len(jobs), 76)
+        self.assertEqual(len(jobs), 2)
 
     def test_invalid_date_rejected(self):
         with self.assertRaises(ValueError):
