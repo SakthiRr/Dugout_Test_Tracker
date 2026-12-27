@@ -40,17 +40,21 @@ function firstValue(obj) {
   return Object.values(obj)[0] ?? null;
 }
 async function getPage(url) {
-  const response = await fetch(url, {
-    headers: { "User-Agent": UA, "Accept-Language": "en-IN,en;q=0.9" },
-    redirect: "follow",
-  });
-  if (!response.ok) {
-    return { ok: false, http_status: response.status, url };
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": UA, "Accept-Language": "en-IN,en;q=0.9" },
+      redirect: "follow",
+    });
+    if (!response.ok) {
+      return { ok: false, http_status: response.status, url };
+    }
+    const html = await response.text();
+    const nextData = parseNextData(html);
+    if (!nextData) return { ok: false, http_status: response.status, error: "NEXT_DATA_NOT_FOUND", url };
+    return { ok: true, http_status: response.status, url, data: nextData?.props?.pageProps?.data ?? null };
+  } catch (error) {
+    return { ok: false, error: String(error), url };
   }
-  const html = await response.text();
-  const nextData = parseNextData(html);
-  if (!nextData) return { ok: false, http_status: response.status, error: "NEXT_DATA_NOT_FOUND", url };
-  return { ok: true, http_status: response.status, url, data: nextData?.props?.pageProps?.data ?? null };
 }
 function sessionRecords(sessionPage, language, fmtGrpId) {
   const out = [];
