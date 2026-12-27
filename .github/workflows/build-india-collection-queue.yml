@@ -52,6 +52,11 @@ jobs:
             --platforms "$QUEUE_PLATFORMS" \
             --batch-size "$QUEUE_BATCH_SIZE" \
             --output output/india_collection_queue.json
+      - name: Validate queue-to-collector adapter (dry-run only)
+        run: |
+          python scripts/run_india_collection_queue.py \
+            --queue output/india_collection_queue.json \
+            --report output/india_queue_execution.json
       - name: Upload queue manifest
         uses: actions/upload-artifact@v4
         with:
