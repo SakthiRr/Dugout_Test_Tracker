@@ -50,10 +50,15 @@ jobs:
         run: |
           mkdir -p data
           if gh release view tracker-db-india-latest >/dev/null 2>&1; then
-            gh release download tracker-db-india-latest --pattern tracker-india.sqlite3.gz --dir /tmp
-            if [ -s /tmp/tracker-india.sqlite3.gz ]; then
-              gzip -dc /tmp/tracker-india.sqlite3.gz > data/tracker.sqlite3
+            if ! gh release download tracker-db-india-latest --pattern tracker-india.sqlite3.gz --dir /tmp; then
+              echo "ERROR: shared database release exists but its expected asset could not be downloaded; refusing to start with an empty database."
+              exit 1
             fi
+            if [ ! -s /tmp/tracker-india.sqlite3.gz ] || ! gzip -t /tmp/tracker-india.sqlite3.gz; then
+              echo "ERROR: shared database asset is missing, empty, or corrupt; refusing to overwrite history."
+              exit 1
+            fi
+            gzip -dc /tmp/tracker-india.sqlite3.gz > data/tracker.sqlite3
           fi
 
       - name: Set up Python 3.12
