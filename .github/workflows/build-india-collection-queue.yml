@@ -32,6 +32,10 @@ permissions:
 jobs:
   build-queue:
     runs-on: ubuntu-latest
+    env:
+      QUEUE_DATES: ${{ inputs.dates || '2026-12-29' }}
+      QUEUE_PLATFORMS: ${{ inputs.platforms || 'bms,district' }}
+      QUEUE_BATCH_SIZE: ${{ inputs.batch_size || '100' }}
     steps:
       - name: Checkout queue experiment
         uses: actions/checkout@v4
@@ -40,13 +44,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate queue planner
-        run: python -m unittest tests/test_india_collection_queue.py -v
+        run: python -m unittest discover -s tests -p 'test_india_collection_queue.py' -v
       - name: Build bounded collection queue
         run: |
           python scripts/build_india_collection_queue.py \
-            --dates "${{ inputs.dates }}" \
-            --platforms "${{ inputs.platforms }}" \
-            --batch-size "${{ inputs.batch_size }}" \
+            --dates "$QUEUE_DATES" \
+            --platforms "$QUEUE_PLATFORMS" \
+            --batch-size "$QUEUE_BATCH_SIZE" \
             --output output/india_collection_queue.json
       - name: Upload queue manifest
         uses: actions/upload-artifact@v4
