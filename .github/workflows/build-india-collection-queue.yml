@@ -34,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       QUEUE_DATES: ${{ inputs.dates || '2026-12-29' }}
+      QUEUE_STATES: 'Tamil Nadu'
       QUEUE_PLATFORMS: ${{ inputs.platforms || 'bms,district' }}
       QUEUE_BATCH_SIZE: ${{ inputs.batch_size || '100' }}
     steps:
@@ -49,6 +50,7 @@ jobs:
         run: |
           python scripts/build_india_collection_queue.py \
             --dates "$QUEUE_DATES" \
+            --states "$QUEUE_STATES" \
             --platforms "$QUEUE_PLATFORMS" \
             --batch-size "$QUEUE_BATCH_SIZE" \
             --output output/india_collection_queue.json
