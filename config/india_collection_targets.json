@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "coverage_note": "Tamil Nadu discovery scope includes all 38 district headquarters / representative district cinema-market towns. Targets are enabled for read-only SeatFinder discovery; this is a broad discovery seed, not a guarantee that either provider has listings in every town. Provider failures and empty results must be reported separately; do not treat them as zero-show proof.",
+  "coverage_note": "Tamil Nadu discovery scope includes all 38 district headquarters / representative district cinema-market towns. Targets are enabled for read-only SeatFinder discovery; this is a broad discovery seed, not a guarantee that either provider has listings in every town. Provider failures and empty results must be reported separately; do not treat them as zero-show proof. This is NOT a complete cinema-city directory.",
   "source": {
     "title": "NITI Aayog, Moving Towards Effective City Government - A Framework for Million-Plus Cities, Annexure 4",
     "url": "https://www.niti.gov.in/node/2278",
