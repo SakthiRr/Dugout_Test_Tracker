@@ -30,8 +30,9 @@ def build_jobs(registry: dict, targets_doc: dict, dates: list[str],
         raise ValueError("movies and targets must be arrays")
 
     clean_dates = sorted(set(dates))
-    for item in clean_dates:
-        date.fromisoformat(item)
+    if clean_dates != ["all"]:
+        for item in clean_dates:
+            date.fromisoformat(item)
 
     clean_platforms = sorted(set(platforms))
     clean_states = {str(x).strip().casefold() for x in (states or []) if str(x).strip()}
@@ -121,7 +122,7 @@ def main() -> None:
         "job_count": len(jobs),
         "batch_size": args.batch_size,
         "batch_count": len(batches),
-        "coverage_note": "Queue includes enabled registry entries matching the optional state filter; it does not prove provider-wide city or show coverage.",
+        "coverage_note": "Queue includes enabled registry entries and enabled targets matching the optional state filter. The special date value 'all' asks the existing collector to discover every provider-returned date. Queue membership does not prove provider-wide show coverage.",
         "state_filter": [x.strip() for x in args.states.split(",") if x.strip()],
         "batches": batches,
     }
