@@ -55,7 +55,7 @@ class IndiaQueueTests(unittest.TestCase):
         self.assertIn("NOT a complete cinema-city directory", registry["coverage_note"])
         district_verified = [x for x in registry["targets"]
                             if x.get("provider_coverage", {}).get("district", {}).get("status") == "showtimes_verified"]
-        self.assertEqual(len(district_verified), 15)
+        self.assertEqual(len(district_verified), 20)
         self.assertTrue(all(x["provider_coverage"]["district"]["completeness"] == "partial_or_unverified"
                             for x in district_verified))
         self.assertTrue(all(x["provider_coverage"]["bms"]["status"] == "not_verified"
