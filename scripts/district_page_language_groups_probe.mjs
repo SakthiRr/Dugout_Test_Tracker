@@ -28,7 +28,7 @@ function movieUrl(movie) {
 }
 
 function extractNextData(html) {
-  const match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)<\\/script>/);
+  const match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
   if (!match) return { data: null, error: "missing_next_data" };
   try {
     return { data: JSON.parse(match[1]), error: null };
@@ -230,7 +230,7 @@ async function main() {
   }
 
   const output = path.join("artifacts", "district-page-language-probe.json");
-  fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\\n");
+  fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
   console.log(`Wrote ${output}`);
 
   if (report.movies.every((movie) => movie.status === "blocked_403" || movie.status === "http_error")) {
