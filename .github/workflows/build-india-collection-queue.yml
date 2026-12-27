@@ -44,7 +44,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate queue planner
-        run: python -m unittest discover -s tests -p 'test_india_collection_queue.py' -v
+        run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_india_collection_queue.py' -v
       - name: Build bounded collection queue
         run: |
           python scripts/build_india_collection_queue.py \
