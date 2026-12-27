@@ -1,11 +1,679 @@
 {
-  "schema_version": 1,
-  "coverage_note": "Starter target only. This is NOT a complete India city/venue directory. Add verified city targets before claiming nationwide coverage.",
+  "schema_version": 2,
+  "coverage_note": "This is a prioritised discovery seed, NOT a complete cinema-city directory or proof of BMS/District availability. Only Chennai is enabled as the existing trial target. Other cities remain disabled until provider city/location resolution and coverage tests are completed. Municipal boundaries can overlap; downstream venue/session deduplication must use stable provider/session identifiers.",
+  "source": {
+    "title": "NITI Aayog, Moving Towards Effective City Government - A Framework for Million-Plus Cities, Annexure 4",
+    "url": "https://www.niti.gov.in/node/2278",
+    "basis": "46 municipal corporations with population of 1,000,000+ based on Census of India 2011; current state assignments updated where required (Hyderabad -> Telangana).",
+    "census_year": 2011
+  },
+  "jurisdictions": [
+    {
+      "name": "Andhra Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Arunachal Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Assam",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Bihar",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Chhattisgarh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Goa",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Gujarat",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Haryana",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Himachal Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Jharkhand",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Karnataka",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Kerala",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Madhya Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Maharashtra",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Manipur",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Meghalaya",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Mizoram",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Nagaland",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Odisha",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Punjab",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Rajasthan",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Sikkim",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Tamil Nadu",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Telangana",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Tripura",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Uttar Pradesh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Uttarakhand",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "West Bengal",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Andaman and Nicobar Islands",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Chandigarh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Dadra and Nagar Haveli and Daman and Diu",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Delhi",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Jammu and Kashmir",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Ladakh",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Lakshadweep",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    },
+    {
+      "name": "Puducherry",
+      "coverage_status": "pending_city_mapping",
+      "enabled": false
+    }
+  ],
   "targets": [
     {
+      "target_id": "greater-mumbai",
+      "state": "Maharashtra",
+      "city": "Greater Mumbai",
+      "aliases": [
+        "Mumbai"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "delhi",
+      "state": "Delhi",
+      "city": "Delhi",
+      "aliases": [
+        "New Delhi"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "bengaluru",
+      "state": "Karnataka",
+      "city": "Bengaluru",
+      "aliases": [
+        "Bangalore"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "hyderabad",
+      "state": "Telangana",
+      "city": "Hyderabad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ahmedabad",
+      "state": "Gujarat",
+      "city": "Ahmedabad",
+      "aliases": [
+        "Ahmadabad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "chennai",
       "state": "Tamil Nadu",
       "city": "Chennai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "trial_enabled",
       "enabled": true,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kolkata",
+      "state": "West Bengal",
+      "city": "Kolkata",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "surat",
+      "state": "Gujarat",
+      "city": "Surat",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "pune",
+      "state": "Maharashtra",
+      "city": "Pune",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "jaipur",
+      "state": "Rajasthan",
+      "city": "Jaipur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "lucknow",
+      "state": "Uttar Pradesh",
+      "city": "Lucknow",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kanpur",
+      "state": "Uttar Pradesh",
+      "city": "Kanpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "nagpur",
+      "state": "Maharashtra",
+      "city": "Nagpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "indore",
+      "state": "Madhya Pradesh",
+      "city": "Indore",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "thane",
+      "state": "Maharashtra",
+      "city": "Thane",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "bhopal",
+      "state": "Madhya Pradesh",
+      "city": "Bhopal",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "visakhapatnam",
+      "state": "Andhra Pradesh",
+      "city": "Visakhapatnam",
+      "aliases": [
+        "Vizag"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "pimpri-chinchwad",
+      "state": "Maharashtra",
+      "city": "Pimpri-Chinchwad",
+      "aliases": [
+        "Pimpri Chinchwad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "patna",
+      "state": "Bihar",
+      "city": "Patna",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "vadodara",
+      "state": "Gujarat",
+      "city": "Vadodara",
+      "aliases": [
+        "Baroda"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ghaziabad",
+      "state": "Uttar Pradesh",
+      "city": "Ghaziabad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ludhiana",
+      "state": "Punjab",
+      "city": "Ludhiana",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "agra",
+      "state": "Uttar Pradesh",
+      "city": "Agra",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "nashik",
+      "state": "Maharashtra",
+      "city": "Nashik",
+      "aliases": [
+        "Nasik"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "faridabad",
+      "state": "Haryana",
+      "city": "Faridabad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "meerut",
+      "state": "Uttar Pradesh",
+      "city": "Meerut",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "rajkot",
+      "state": "Gujarat",
+      "city": "Rajkot",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kalyan-dombivli",
+      "state": "Maharashtra",
+      "city": "Kalyan-Dombivli",
+      "aliases": [
+        "Kalyan Dombivli"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "vasai-virar",
+      "state": "Maharashtra",
+      "city": "Vasai-Virar",
+      "aliases": [
+        "Vasai Virar"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "varanasi",
+      "state": "Uttar Pradesh",
+      "city": "Varanasi",
+      "aliases": [
+        "Banaras"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "srinagar",
+      "state": "Jammu and Kashmir",
+      "city": "Srinagar",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "chhatrapati-sambhajinagar",
+      "state": "Maharashtra",
+      "city": "Chhatrapati Sambhajinagar",
+      "aliases": [
+        "Aurangabad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "dhanbad",
+      "state": "Jharkhand",
+      "city": "Dhanbad",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "amritsar",
+      "state": "Punjab",
+      "city": "Amritsar",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "navi-mumbai",
+      "state": "Maharashtra",
+      "city": "Navi Mumbai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "prayagraj",
+      "state": "Uttar Pradesh",
+      "city": "Prayagraj",
+      "aliases": [
+        "Allahabad"
+      ],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "howrah",
+      "state": "West Bengal",
+      "city": "Howrah",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "ranchi",
+      "state": "Jharkhand",
+      "city": "Ranchi",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "jabalpur",
+      "state": "Madhya Pradesh",
+      "city": "Jabalpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "gwalior",
+      "state": "Madhya Pradesh",
+      "city": "Gwalior",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "coimbatore",
+      "state": "Tamil Nadu",
+      "city": "Coimbatore",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "vijayawada",
+      "state": "Andhra Pradesh",
+      "city": "Vijayawada",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "jodhpur",
+      "state": "Rajasthan",
+      "city": "Jodhpur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "madurai",
+      "state": "Tamil Nadu",
+      "city": "Madurai",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "raipur",
+      "state": "Chhattisgarh",
+      "city": "Raipur",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "target_id": "kota",
+      "state": "Rajasthan",
+      "city": "Kota",
+      "aliases": [],
+      "source": "niti_million_plus_municipal_corporations_2011",
+      "coverage_status": "candidate_pending_provider_validation",
+      "enabled": false,
       "timezone": "Asia/Kolkata"
     }
   ]
