@@ -34,10 +34,11 @@ def build_jobs(registry: dict, targets_doc: dict, dates: list[str],
         for item in clean_dates:
             date.fromisoformat(item)
 
-    clean_platforms = sorted(set(platforms))
+    requested_platforms = sorted(set(platforms))
+    clean_platforms = sorted({"bms", "district"} if "both" in requested_platforms else set(requested_platforms))
     clean_states = {str(x).strip().casefold() for x in (states or []) if str(x).strip()}
     allowed = {"bms", "district", "both"}
-    if not clean_platforms or set(clean_platforms) - allowed:
+    if not requested_platforms or set(requested_platforms) - allowed:
         raise ValueError("platforms must contain bms, district, or both")
 
     jobs = []
