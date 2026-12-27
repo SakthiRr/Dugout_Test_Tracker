@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "movies": [
+    {
+      "movie_key": "avengers-doomsday",
+      "title": "Avengers: Doomsday",
+      "enabled": true,
+      "provider_movie_ids": {
+        "district": "176735"
+      }
+    },
+    {
+      "movie_key": "dada",
+      "title": "Dada",
+      "enabled": false,
+      "provider_movie_ids": {
+        "district": "224943"
+      }
+    }
+  ]
+}
