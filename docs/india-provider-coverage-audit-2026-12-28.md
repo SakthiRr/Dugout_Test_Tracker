@@ -8,6 +8,7 @@
   1. `consumer.location_search` to resolve each city to a city-level point.
   2. `consumer.movie_showtimes` with the sample movie ID, date and city coordinates.
 - No booking, seat hold, payment, private account data, proxy, VPN, or access-control workaround was used.
+- District's public MCP manifest states third-party apps are not currently allowed on top of District MCP for security/legal reasons; the public AI-client integration does not itself grant this project an unattended GitHub collection licence: https://github.com/Eternal-District/mcp-server-manifest
 - District's public MCP page describes movie/showtime discovery, languages, formats, prices and seats-left as supported capabilities: https://studio.district.in/mcp/
 
 ## District results
@@ -38,6 +39,7 @@
 - Publicly available community documentation describes internal `GETREGIONS`, `QUICKBOOK`, venue and showtime endpoints, but it is not official BMS API documentation and does not establish permission or current availability: https://github.com/wrap-away/BMS-API-Documentation
 - A community BMS scraper/MCP project also exists, but it is third-party code, not a BMS-authorised API: https://github.com/m0han-r/bookmyshow-mcp-webscraper
 - Previous project tests encountered 403 responses on direct collection routes. No attempt was made to evade those controls.
+- BookMyShow's published terms state that scraping its data is not allowed without express written permission: https://in.bookmyshow.com/terms-and-conditions. The tracker must therefore keep BMS automation disabled unless permission or an authorised feed is obtained.
 - Therefore BMS remains `not_verified` for all 15 cities in the registry.
 
 ## Registry policy
