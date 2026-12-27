@@ -200,7 +200,37 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Mumbai",
+          "coordinates": {
+            "lat": 19.128567073099326,
+            "lng": 72.87749886851958
+          },
+          "city_id": "20",
+          "city_key": "mumbai",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 75,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "delhi",
@@ -212,7 +242,37 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Delhi",
+          "coordinates": {
+            "lat": 28.6139,
+            "lng": 77.209
+          },
+          "city_id": "9",
+          "city_key": "delhi-ncr",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 47,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "bengaluru",
@@ -224,7 +284,38 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Bengaluru",
+          "coordinates": {
+            "lat": 12.999581446760843,
+            "lng": 77.63576701984482
+          },
+          "city_id": "4",
+          "city_key": "bengaluru",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 91,
+          "languages": [
+            "English",
+            "Hindi",
+            "Telugu"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "hyderabad",
@@ -234,7 +325,37 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Hyderabad",
+          "coordinates": {
+            "lat": 17.39784178559756,
+            "lng": 78.47682085228203
+          },
+          "city_id": "12",
+          "city_key": "hyderabad",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 47,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "ahmedabad",
@@ -246,7 +367,37 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Ahmedabad",
+          "coordinates": {
+            "lat": 23.033938956712916,
+            "lng": 72.57696301365426
+          },
+          "city_id": "1",
+          "city_key": "ahmedabad",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 58,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "chennai",
@@ -256,7 +407,38 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "trial_enabled",
       "enabled": true,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Chennai",
+          "coordinates": {
+            "lat": 12.959950527158433,
+            "lng": 80.12616146673949
+          },
+          "city_id": "34",
+          "city_key": "chennai",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 18,
+          "languages": [
+            "Tamil",
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "kolkata",
@@ -266,7 +448,37 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Kolkata",
+          "coordinates": {
+            "lat": 22.52767207149221,
+            "lng": 88.38116716391274
+          },
+          "city_id": "15",
+          "city_key": "kolkata",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 32,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "surat",
@@ -276,7 +488,35 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Surat",
+          "coordinates": {
+            "lat": 21.19419862749424,
+            "lng": 72.88946760319986
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 65,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "pune",
@@ -286,7 +526,37 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Pune",
+          "coordinates": {
+            "lat": 18.525186644572884,
+            "lng": 73.85291481807889
+          },
+          "city_id": "23",
+          "city_key": "pune",
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 78,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "jaipur",
@@ -296,7 +566,35 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Jaipur",
+          "coordinates": {
+            "lat": 26.87509306007696,
+            "lng": 75.81219302190809
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 54,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "lucknow",
@@ -306,7 +604,35 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Lucknow",
+          "coordinates": {
+            "lat": 26.844575336670005,
+            "lng": 80.94515726231208
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 67,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "kanpur",
@@ -316,7 +642,35 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Kanpur",
+          "coordinates": {
+            "lat": 26.450385599825687,
+            "lng": 80.31930970976444
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 7,
+          "returned_sessions": 20,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "nagpur",
@@ -326,7 +680,35 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Nagpur",
+          "coordinates": {
+            "lat": 21.143227323268306,
+            "lng": 79.07964957115801
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 3,
+          "returned_sessions": 10,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "indore",
@@ -336,7 +718,35 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Indore",
+          "coordinates": {
+            "lat": 22.729882696795542,
+            "lng": 75.86616142201474
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 74,
+          "languages": [
+            "Hindi",
+            "English"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "thane",
@@ -346,7 +756,35 @@
       "source": "niti_million_plus_municipal_corporations_2011",
       "coverage_status": "candidate_pending_provider_validation",
       "enabled": false,
-      "timezone": "Asia/Kolkata"
+      "timezone": "Asia/Kolkata",
+      "provider_coverage": {
+        "district": {
+          "status": "showtimes_verified",
+          "checked_at": "2026-12-28",
+          "method": "consumer.location_search + consumer.movie_showtimes via connected District MCP",
+          "query_city": "Thane",
+          "coordinates": {
+            "lat": 19.20101018088369,
+            "lng": 73.0049367822711
+          },
+          "sample_movie_id": "176735",
+          "sample_movie_title": "Avengers: Doomsday",
+          "show_date": "2026-12-28",
+          "returned_cinemas": 15,
+          "returned_sessions": 49,
+          "languages": [
+            "English",
+            "Hindi"
+          ],
+          "completeness": "partial_or_unverified",
+          "note": "Proves District returned at least this sample movie's showtimes for this location/date. Not a complete cinema directory or complete city-wide session count; response may be capped."
+        },
+        "bms": {
+          "status": "not_verified",
+          "checked_at": "2026-12-28",
+          "note": "No official, authorised BMS city/showtime interface validated in this audit. Do not enable BMS collection based on community-documented internal endpoints."
+        }
+      }
     },
     {
       "target_id": "bhopal",
