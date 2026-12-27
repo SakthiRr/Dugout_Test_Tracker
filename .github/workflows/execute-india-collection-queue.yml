@@ -14,10 +14,10 @@ on:
       platforms:
         description: Providers to include
         required: true
-        default: "bms,district"
+        default: "both"
         type: choice
         options:
-          - bms,district
+          - both
           - bms
           - district
       batch_size:

@@ -26,6 +26,11 @@ class IndiaQueueTests(unittest.TestCase):
         self.assertEqual(district["provider_movie_id"], "123")
         self.assertEqual({x["city"] for x in jobs}, {"Chennai", "Kochi"})
 
+    def test_both_platforms_use_combined_jobs(self):
+        jobs = build_jobs(self.movies, self.targets, ["2026-12-28"], ["both"])
+        self.assertEqual({x["platform"] for x in jobs}, {"both"})
+        self.assertEqual(len(jobs), 2)
+
     def test_disabled_entries_are_excluded(self):
         jobs = build_jobs(self.movies, self.targets, ["2026-12-28"], ["bms"])
         self.assertEqual(len(jobs), 2)

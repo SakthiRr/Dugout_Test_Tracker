@@ -30,7 +30,7 @@ def flatten_jobs(queue: dict, max_jobs: int | None = None) -> list[dict]:
             required = ("job_id", "movie", "city", "date", "platform")
             if any(not str(job.get(key, "")).strip() for key in required):
                 raise ValueError("Every queue job requires job_id, movie, city, date and platform")
-            if job["platform"] not in {"bms", "district"}:
+            if job["platform"] not in {"bms", "district", "both"}:
                 raise ValueError(f"Unsupported platform: {job['platform']}")
             if job["job_id"] in seen:
                 raise ValueError(f"Duplicate job_id: {job['job_id']}")
@@ -60,14 +60,14 @@ def collector_command(job: dict, collector: str, output_root: str,
 def run_queue(queue: dict, collector: str, output_root: str, database: str,
               execute: bool, max_jobs: int | None = None) -> dict:
     jobs = flatten_jobs(queue, max_jobs=max_jobs)
+    if execute and not jobs:
+        raise ValueError("Refusing live execution: the queue contains zero enabled jobs")
     results = []
     env = os.environ.copy()
     # Keep the adapter on a normal direct route. Do not inherit proxy/tunnel
     # settings from a runner environment to work around provider responses.
     for key in list(env):
-        if key.lower() in {"http_proxy", "https_proxy", "all_proxy",
-                            "http_proxy", "https_proxy", "all_proxy",
-                            "seatfinder_proxy"}:
+        if key.lower() in {"http_proxy", "https_proxy", "all_proxy", "seatfinder_proxy"}:
             env.pop(key, None)
 
     for job in jobs:

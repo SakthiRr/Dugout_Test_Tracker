@@ -34,9 +34,9 @@ def build_jobs(registry: dict, targets_doc: dict, dates: list[str],
         date.fromisoformat(item)
 
     clean_platforms = sorted(set(platforms))
-    allowed = {"bms", "district"}
+    allowed = {"bms", "district", "both"}
     if not clean_platforms or set(clean_platforms) - allowed:
-        raise ValueError("platforms must contain bms and/or district")
+        raise ValueError("platforms must contain bms, district, or both")
 
     jobs = []
     seen_keys = set()
