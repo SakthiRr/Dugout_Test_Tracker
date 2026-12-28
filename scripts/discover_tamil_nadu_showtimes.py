@@ -67,9 +67,22 @@ def run_shows(city: str, movie: str, show_date: str, platform: str,
             command, text=True, capture_output=True, timeout=timeout,
             env=os.environ.copy(), check=False,
         )
-    except subprocess.TimeoutExpired:
-        return None, {"returncode": None, "error": "collector_timeout",
-                      "stderr": f"Timed out after {timeout}s"}
+    except subprocess.TimeoutExpired as exc:
+        def _partial_text(value: str | bytes | None) -> str:
+            if value is None:
+                return ""
+            if isinstance(value, bytes):
+                return value.decode("utf-8", errors="replace")
+            return value
+        partial_stderr = _partial_text(exc.stderr)[-5000:]
+        partial_stdout = _partial_text(exc.stdout)[-3000:]
+        return None, {
+            "returncode": None,
+            "error": "collector_timeout",
+            "stderr": partial_stderr,
+            "stdout_excerpt": partial_stdout,
+            "timeout_seconds": timeout,
+        }
     payload: dict[str, Any] | None = None
     if result.stdout.strip():
         try:
@@ -105,6 +118,9 @@ def dates_from_payload(payload: dict[str, Any]) -> list[str]:
 
 def is_unknown_city(error: str) -> bool:
     text = error.casefold()
+    # SeatFinder may wrap upstream 403/429 responses in E_NOT_FOUND.
+    if re.search(r"\bhttp\s*(?:403|429)\b", text):
+        return False
     return "unknown city" in text or "e_not_found" in text or "city not found" in text
 
 
@@ -190,11 +206,19 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
 
             if not selected_city or not discovery_payload:
                 error_text = str(discovery_error).casefold()
-                city_result["error_class"] = (
-                    "unknown_city" if is_unknown_city(str(discovery_error))
-                    else "upstream_blocked" if "403" in error_text or "blocked" in error_text
-                    else "provider_or_network_failure"
-                )
+                error_details = " ".join(
+                    str(item.get("error", "")) + " " + str(item.get("stderr", ""))
+                    for item in city_result["errors"]
+                ).casefold()
+                if "429" in error_details or "rate limit" in error_details or "retry-after" in error_details:
+                    error_class = "rate_limited"
+                elif "403" in error_details or "blocked" in error_details:
+                    error_class = "upstream_blocked"
+                elif is_unknown_city(str(discovery_error)):
+                    error_class = "unknown_city"
+                else:
+                    error_class = "provider_or_network_failure"
+                city_result["error_class"] = error_class
                 city_result["status"] = "failed"
                 report["totals"]["city_platform_failed"] += 1
                 report["results"].append(city_result)
