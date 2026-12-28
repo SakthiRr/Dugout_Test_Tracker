@@ -138,6 +138,16 @@ jobs:
           python -m pip install "git+https://github.com/AyushRajSinghParihar/seatfinder.git@4f265c5346269b9572ec182842b29b7be68ffe8f"
           seatfinder --version
 
+      - name: Enable Retry-After-aware SeatFinder rate-limit retries
+        run: |
+          python scripts/patch_seatfinder_retry_after.py
+          python -m py_compile scripts/patch_seatfinder_retry_after.py
+          python - <<'PY'
+          import seatfinder.http
+          assert hasattr(seatfinder.http, "_dugout_retry_after_seconds")
+          print("Retry-After parser installed in SeatFinder HTTP client")
+          PY
+
       - name: Discover showtimes across enabled Tamil Nadu city seeds
         env:
           MOVIE: ${{ inputs.movie }}
