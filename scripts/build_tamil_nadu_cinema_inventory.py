@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Build a provenance-preserving Tamil Nadu cinema/town discovery inventory.
+
+TFAPA's PDF is a historical directory, not a current active-theatre guarantee.
+Current BMS/District observations are merged only when supplied as raw showtime
+reports; platform IDs remain separate and no cross-platform IDs are guessed.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+TFAPA_URL = "https://www.tfapa.com/wp-content/uploads/2020/09/tn-theatre-list.pdf"
+DEFAULT_TARGETS = "config/india_collection_targets.json"
+
+
+def norm(value: object) -> str:
+    return re.sub(r"\\s+", " ", str(value or "")).strip()
+
+
+def key(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+
+
+def fetch_pdf(url: str, destination: Path) -> None:
+    request = Request(url, headers={"User-Agent": "Dugout-ReadOnly-Inventory/1.0"})
+    with urlopen(request, timeout=60) as response:
+        data = response.read()
+    if not data.startswith(b"%PDF"):
+        raise RuntimeError("TFAPA source did not return a PDF document")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(data)
+
+
+def extract_tfapa(pdf_path: Path) -> list[dict]:
+    try:
+        import pdfplumber
+    except ImportError as exc:
+        raise RuntimeError("Install pdfplumber to parse the TFAPA directory") from exc
+
+    rows: dict[int, dict] = {}
+    with pdfplumber.open(str(pdf_path)) as pdf:
+        for page in pdf.pages:
+            for table in page.extract_tables() or []:
+                for raw in table:
+                    cells = [norm(cell) for cell in raw]
+                    if len(cells) < 5:
+                        continue
+                    serial = re.sub(r"[^0-9]", "", cells[0])
+                    if not serial.isdigit() or int(serial) <= 0:
+                        continue
+                    try:
+                        screen_count = int(re.sub(r"[^0-9]", "", cells[4]))
+                    except ValueError:
+                        screen_count = None
+                    if not cells[1] or not cells[2] or not cells[3]:
+                        continue
+                    number = int(serial)
+                    rows[number] = {
+                        "source_record_id": f"tfapa-2020-{number:04d}",
+                        "source": "tfapa_historical_directory_2020",
+                        "source_serial": number,
+                        "region_raw": cells[1],
+                        "location_raw": cells[2],
+                        "cinema_name_raw": cells[3],
+                        "listed_screen_count": screen_count,
+                        "active_status": "unverified_historical",
+                        "platform_presence": {"bms": "not_checked", "district": "not_checked"},
+                    }
+    if not rows:
+        raise RuntimeError("No theatre rows extracted from TFAPA PDF; refusing to publish an empty inventory")
+    return [rows[n] for n in sorted(rows)]
+
+
+def load_city_seeds(path: Path) -> list[dict]:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        {"city": norm(t.get("city")), "target_id": t.get("target_id"),
+         "source": "existing_38_district_market_seeds"}
+        for t in doc.get("targets", [])
+        if t.get("enabled") and norm(t.get("state")).casefold() == "tamil nadu"
+    ]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--targets", default=DEFAULT_TARGETS)
+    parser.add_argument("--pdf", default="data/sources/tfapa-tn-theatre-list.pdf")
+    parser.add_argument("--output", default="config/tamil_nadu_cinema_inventory.json")
+    args = parser.parse_args()
+
+    pdf_path = Path(args.pdf)
+    fetch_pdf(TFAPA_URL, pdf_path)
+    theatres = extract_tfapa(pdf_path)
+    cities = load_city_seeds(Path(args.targets))
+    city_keys = {key(x["city"]) for x in cities}
+    historical_locations = {}
+    for row in theatres:
+        location = row["location_raw"]
+        k = key(location)
+        if k and k not in city_keys:
+            historical_locations.setdefault(k, location)
+
+    inventory = {
+        "schema_version": 1,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "state": "Tamil Nadu",
+        "sources": [
+            {"name": "TFAPA Tamil Nadu Territory Wise Theatrical List",
+             "url": TFAPA_URL, "published": "2020-09",
+             "use": "Historical candidate directory only; not proof of current operation or platform listing."},
+            {"name": "Existing 38 district cinema-market seeds",
+             "path": args.targets,
+             "use": "Broad district coverage seeds; not a complete theatre-centre inventory."}
+        ],
+        "coverage_warning": "TFAPA records are historical. Do not assume a listed cinema is active; do not assume absent cinemas do not exist. Current BMS and District inventories must be independently merged from authorised platform observations.",
+        "summary": {
+            "tfapa_historical_records": len(theatres),
+            "tfapa_distinct_locations": len({key(x["location_raw"]) for x in theatres}),
+            "existing_district_city_seeds": len(cities),
+            "additional_historical_location_seeds": len(historical_locations),
+            "platform_currentness": "not_verified_by_this_build"
+        },
+        "city_seeds": cities + [
+            {"city": name, "target_id": "tfapa-location-" + k,
+             "source": "tfapa_historical_location", "provider_city_validation": "required"}
+            for k, name in sorted(historical_locations.items(), key=lambda item: item[1].casefold())
+        ],
+        "theatres": theatres,
+        "platform_observations": []
+    }
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print(json.dumps(inventory["summary"], ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print(f"FATAL: {exc}", file=sys.stderr)
+        raise SystemExit(1)
