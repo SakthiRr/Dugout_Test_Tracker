@@ -92,6 +92,8 @@ def main() -> None:
     parser.add_argument("--targets", default=DEFAULT_TARGETS)
     parser.add_argument("--pdf", default="data/sources/tfapa-tn-theatre-list.pdf")
     parser.add_argument("--output", default="config/tamil_nadu_cinema_inventory.json")
+    parser.add_argument("--observations", default=None,
+                        help="Optional normalized showtime JSON from a completed discovery run")
     args = parser.parse_args()
 
     pdf_path = Path(args.pdf)
@@ -105,6 +107,32 @@ def main() -> None:
         k = key(location)
         if k and k not in city_keys:
             historical_locations.setdefault(k, location)
+
+    platform_observations = []
+    if args.observations and Path(args.observations).exists():
+        report = json.loads(Path(args.observations).read_text(encoding="utf-8"))
+        seen = set()
+        for show in report.get("shows", []):
+            platform = norm(show.get("platform")).casefold()
+            venue_id = norm(show.get("venue_id"))
+            venue_name = norm(show.get("venue_name"))
+            location = norm(show.get("target_city"))
+            if platform not in {"bms", "district"} or not venue_name:
+                continue
+            dedupe = (platform, venue_id or key(venue_name + location))
+            if dedupe in seen:
+                continue
+            seen.add(dedupe)
+            platform_observations.append({
+                "platform": platform,
+                "platform_venue_id": venue_id or None,
+                "venue_name_raw": venue_name,
+                "query_city": location,
+                "address_raw": None,
+                "source": "seatfinder_successful_showtime_response",
+                "active_status": "observed_with_showtime",
+                "show_id": norm(show.get("show_id")) or None
+            })
 
     inventory = {
         "schema_version": 1,
@@ -123,8 +151,8 @@ def main() -> None:
             "tfapa_historical_records": len(theatres),
             "tfapa_distinct_locations": len({key(x["location_raw"]) for x in theatres}),
             "existing_district_city_seeds": len(cities),
-            "additional_historical_location_seeds": len(historical_locations),
-            "platform_currentness": "not_verified_by_this_build"
+            "additional_historical_location_seeds": len(historical_locations),\n            "current_platform_venue_observations": len(platform_observations),
+            "platform_currentness": "showtime_observations_only" if platform_observations else "not_verified_by_this_build"
         },
         "city_seeds": cities + [
             {"city": name, "target_id": "tfapa-location-" + k,
@@ -132,7 +160,7 @@ def main() -> None:
             for k, name in sorted(historical_locations.items(), key=lambda item: item[1].casefold())
         ],
         "theatres": theatres,
-        "platform_observations": []
+        "platform_observations": platform_observations
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
