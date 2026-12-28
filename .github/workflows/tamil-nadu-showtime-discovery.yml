@@ -86,6 +86,7 @@ jobs:
               out.write(f"- Enabled city seeds: {report.get('target_city_count')}\n")
               out.write(f"- City/platform attempts: {totals.get('city_platform_attempts', 0)}\n")
               out.write(f"- Successful city/platforms: {totals.get('city_platform_succeeded', 0)}\n")
+              out.write(f"- Successful empty responses: {totals.get('city_platform_empty', 0)}\n")
               out.write(f"- Failed city/platforms: {totals.get('city_platform_failed', 0)}\n")
               out.write(f"- Unique platform show IDs: {totals.get('unique_platform_show_ids', 0)}\n\n")
               out.write("> City seeds are not a complete theatre inventory. Empty, blocked, unsupported and failed responses are not proof of zero shows.\n")
