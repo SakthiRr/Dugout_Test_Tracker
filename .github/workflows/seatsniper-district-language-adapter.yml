@@ -1,0 +1,61 @@
+name: SeatSniper District language adapter (isolated)
+on:
+  push:
+    branches:
+      - experiment/seatsniper-language-adapter
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      fixture_only:
+        description: "Run offline fixtures only; no District network requests"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+permissions:
+  contents: read
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated experiment branch
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run SeatSniper-derived parser tests
+        run: node --test tests/district-language-adapter/adapter.test.mjs
+      - name: Run exact-ID join tests
+        run: node --test tests/district-language-adapter/join.test.mjs
+      - name: Build fixture language report
+        run: |
+          mkdir -p tests/fixtures/district-language
+          cp tests/district-language-adapter/movie.html tests/fixtures/district-language/movie.html
+          node scripts/seatsniper_district_language_adapter.mjs
+      - name: Build synthetic SeatFinder input and join report
+        run: |
+          mkdir -p tests/fixtures/seatfinder-join
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("lab-output/seatsniper-language-adapter/report.json", "utf8"));
+            const s = report.sessions[0];
+            const payload = { ok:true, data:{ shows:[{
+              platform:"district", show_id:"fixture-only", language:"",
+              refs:{ cinema_id:s.cinema_id, provider_id:s.provider_id, session_id:s.session_id }
+            }] } };
+            fs.writeFileSync("tests/fixtures/seatfinder-join/fixture.json", JSON.stringify(payload,null,2));
+          '
+          node scripts/join_district_language_seatfinder.mjs --language-report lab-output/seatsniper-language-adapter/report.json --seatfinder-dir tests/fixtures/seatfinder-join --out lab-output/seatsniper-language-adapter/join-report.json
+      - name: Upload isolated adapter and join artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: seatsniper-district-language-join-${{ github.run_number }}
+          path: |
+            lab-output/seatsniper-language-adapter/report.json
+            lab-output/seatsniper-language-adapter/join-report.json
+          if-no-files-found: error
+          retention-days: 14
