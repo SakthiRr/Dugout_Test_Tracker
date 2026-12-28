@@ -151,7 +151,8 @@ def main() -> None:
             "tfapa_historical_records": len(theatres),
             "tfapa_distinct_locations": len({key(x["location_raw"]) for x in theatres}),
             "existing_district_city_seeds": len(cities),
-            "additional_historical_location_seeds": len(historical_locations),\n            "current_platform_venue_observations": len(platform_observations),
+            "additional_historical_location_seeds": len(historical_locations),
+            "current_platform_venue_observations": len(platform_observations),
             "platform_currentness": "showtime_observations_only" if platform_observations else "not_verified_by_this_build"
         },
         "city_seeds": cities + [
@@ -164,7 +165,7 @@ def main() -> None:
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(inventory["summary"], ensure_ascii=False))
 
 
