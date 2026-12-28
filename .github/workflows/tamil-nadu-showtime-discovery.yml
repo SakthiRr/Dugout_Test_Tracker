@@ -48,9 +48,20 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Build historical Tamil Nadu cinema inventory
+        run: |
+          python -m pip install pdfplumber
+          python scripts/build_tamil_nadu_cinema_inventory.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          doc = json.loads(Path("config/tamil_nadu_cinema_inventory.json").read_text(encoding="utf-8"))
+          print(json.dumps(doc["summary"], ensure_ascii=False))
+          PY
+
       - name: Validate discovery script and Tamil Nadu seed list
         run: |
-          python -m py_compile scripts/discover_tamil_nadu_showtimes.py
+          python -m py_compile scripts/discover_tamil_nadu_showtimes.py scripts/build_tamil_nadu_cinema_inventory.py
           python - <<'PY'
           import json
           from pathlib import Path
@@ -58,7 +69,8 @@ jobs:
           targets = [t for t in config.get("targets", []) if t.get("enabled") and t.get("state") == "Tamil Nadu"]
           if not targets:
               raise SystemExit("No enabled Tamil Nadu city seeds found")
-          print(f"Validated {len(targets)} enabled Tamil Nadu city seeds")
+          inventory = json.loads(Path("config/tamil_nadu_cinema_inventory.json").read_text(encoding="utf-8"))
+          print(f"Validated {len(targets)} district seeds + {len(inventory.get('city_seeds', []))} inventory city seeds and {len(inventory.get('theatres', []))} historical theatre records")
           PY
 
       - name: Install pinned read-only SeatFinder
@@ -110,6 +122,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dugout-tamil-nadu-showtime-discovery
-          path: output/tamil_nadu_showtime_discovery
+          path: |
+            output/tamil_nadu_showtime_discovery
+            config/tamil_nadu_cinema_inventory.json
+            data/sources/tfapa-tn-theatre-list.pdf
           if-no-files-found: warn
           retention-days: 90
