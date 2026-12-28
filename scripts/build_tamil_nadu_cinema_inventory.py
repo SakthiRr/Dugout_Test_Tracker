@@ -65,8 +65,11 @@ def extract_tfapa(pdf_path: Path) -> list[dict]:
                         "source_record_id": f"tfapa-2020-{number:04d}",
                         "source": "tfapa_historical_directory_2020",
                         "source_serial": number,
-                        "region_raw": cells[1],
-                        "location_raw": cells[2],
+                        # Keep the source's own hierarchy intact: Territory is not
+                        # necessarily a provider city, and Area/City may be a locality.
+                        "territory_raw": cells[1],
+                        "area_or_city_raw": cells[2],
+                        "locality_raw": cells[2],
                         "cinema_name_raw": cells[3],
                         "listed_screen_count": screen_count,
                         "active_status": "unverified_historical",
@@ -100,13 +103,10 @@ def main() -> None:
     fetch_pdf(TFAPA_URL, pdf_path)
     theatres = extract_tfapa(pdf_path)
     cities = load_city_seeds(Path(args.targets))
-    city_keys = {key(x["city"]) for x in cities}
-    historical_locations = {}
-    for row in theatres:
-        location = row["location_raw"]
-        k = key(location)
-        if k and k not in city_keys:
-            historical_locations.setdefault(k, location)
+    # TFAPA's Area/City column contains localities (e.g. Royapettah,
+    # Mount Road, Vadapalani), not verified SeatFinder city names. Never
+    # promote these strings into provider-city queries. Only validated/
+    # explicitly curated town-level seeds may enter city_seeds.
 
     platform_observations = []
     if args.observations and Path(args.observations).exists():
@@ -155,17 +155,14 @@ def main() -> None:
         "coverage_warning": "TFAPA records are historical. Do not assume a listed cinema is active; do not assume absent cinemas do not exist. Current BMS and District inventories must be independently merged from authorised platform observations.",
         "summary": {
             "tfapa_historical_records": len(theatres),
-            "tfapa_distinct_locations": len({key(x["location_raw"]) for x in theatres}),
+            "tfapa_distinct_territories": len({key(x["territory_raw"]) for x in theatres}),
+            "tfapa_distinct_area_or_city_labels": len({key(x["area_or_city_raw"]) for x in theatres}),
             "existing_district_city_seeds": len(cities),
             "additional_historical_location_seeds": len(historical_locations),
             "current_platform_venue_observations": len(platform_observations),
             "platform_currentness": "showtime_observations_only" if platform_observations else "not_verified_by_this_build"
         },
-        "city_seeds": cities + [
-            {"city": name, "target_id": "tfapa-location-" + k,
-             "source": "tfapa_historical_location", "provider_city_validation": "required"}
-            for k, name in sorted(historical_locations.items(), key=lambda item: item[1].casefold())
-        ],
+        "city_seeds": cities,
         "theatres": theatres,
         "platform_observations": platform_observations
     }
