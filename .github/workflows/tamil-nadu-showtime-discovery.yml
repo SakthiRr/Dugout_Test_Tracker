@@ -93,6 +93,12 @@ jobs:
             --delay "$REQUEST_DELAY" \
             --output output/tamil_nadu_showtime_discovery
 
+      - name: Merge current platform-observed cinema centres
+        if: always()
+        run: |
+          python scripts/build_tamil_nadu_cinema_inventory.py \
+            --observations output/tamil_nadu_showtime_discovery/tamil_nadu_showtimes.json
+
       - name: Write discovery summary
         if: always()
         run: |
