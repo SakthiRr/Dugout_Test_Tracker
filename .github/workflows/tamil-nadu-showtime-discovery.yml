@@ -38,7 +38,7 @@ concurrency:
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
       - name: Checkout tracker
         uses: actions/checkout@v4
@@ -161,6 +161,7 @@ jobs:
             --dates "$DATES" \
             --platforms "$PLATFORMS" \
             --delay "$REQUEST_DELAY" \
+            --timeout 300 \
             --output output/tamil_nadu_showtime_discovery
 
       - name: Stop WARP proxy
