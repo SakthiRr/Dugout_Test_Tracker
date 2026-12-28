@@ -83,7 +83,7 @@ def main() -> None:
         response: HttpResponse | None = None
         attempt = 0
         attempt_limit = max(1, max_attempts)
-        rate_limit_attempt_limit = max(attempt_limit, 5)
+        rate_limit_attempt_limit = max(attempt_limit, 2)
 
         while attempt < attempt_limit:
             attempt += 1
