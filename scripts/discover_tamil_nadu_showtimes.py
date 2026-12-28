@@ -30,6 +30,24 @@ def load_targets(path: str) -> list[dict[str, Any]]:
         if target.get("enabled") and
         str(target.get("state", "")).strip().casefold() == "tamil nadu"
     ]
+    inventory_path = Path("config/tamil_nadu_cinema_inventory.json")
+    if inventory_path.exists():
+        inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+        known = {re.sub(r"[^a-z0-9]+", "", str(t.get("city", "")).casefold()) for t in targets}
+        for seed in inventory.get("city_seeds", []):
+            city = str(seed.get("city", "")).strip()
+            normalized = re.sub(r"[^a-z0-9]+", "", city.casefold())
+            if not city or normalized in known:
+                continue
+            targets.append({
+                "target_id": seed.get("target_id") or "inventory-" + safe_name(city).casefold(),
+                "state": "Tamil Nadu",
+                "city": city,
+                "aliases": [],
+                "enabled": True,
+                "inventory_source": seed.get("source", "cinema_inventory"),
+            })
+            known.add(normalized)
     if not targets:
         raise RuntimeError("No enabled Tamil Nadu city discovery targets were found.")
     return targets
