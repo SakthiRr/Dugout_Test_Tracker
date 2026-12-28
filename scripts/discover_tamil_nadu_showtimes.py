@@ -36,7 +36,9 @@ def load_targets(path: str) -> list[dict[str, Any]]:
 
 
 def run_shows(city: str, movie: str, show_date: str, platform: str,
-              timeout: int) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+              timeout: int, delay: float) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    if delay > 0:
+        time.sleep(delay)
     command = [
         "seatfinder", "shows", "--city", city, "--movie", movie,
         "--date", show_date, "--platform", platform, "--no-cache", "--json",
@@ -149,7 +151,7 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
             for candidate in candidates:
                 first_date = "earliest" if requested_dates == ["all"] else requested_dates[0]
                 payload, meta = run_shows(
-                    candidate, args.movie, first_date, platform, args.timeout
+                    candidate, args.movie, first_date, platform, args.timeout, args.delay
                 )
                 if payload:
                     raw_path = raw_root / safe_name(city) / platform / "initial.json"
@@ -167,7 +169,6 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
                 })
                 if not is_unknown_city(str(discovery_error)):
                     break
-                time.sleep(args.delay)
 
             if not selected_city or not discovery_payload:
                 city_result["error_class"] = (
@@ -196,9 +197,8 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
 
             for index, show_date in enumerate(dates):
                 if index or requested_dates == ["all"]:
-                    time.sleep(args.delay)
                     payload, meta = run_shows(
-                        selected_city, args.movie, show_date, platform, args.timeout
+                        selected_city, args.movie, show_date, platform, args.timeout, args.delay
                     )
                 else:
                     payload, meta = discovery_payload, {"returncode": 0, "stderr": ""}
