@@ -20,7 +20,7 @@ DEFAULT_TARGETS = "config/india_collection_targets.json"
 
 
 def norm(value: object) -> str:
-    return re.sub(r"\\s+", " ", str(value or "")).strip()
+    return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
 def key(value: str) -> str:
