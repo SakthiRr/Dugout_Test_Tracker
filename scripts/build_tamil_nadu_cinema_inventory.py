@@ -158,7 +158,7 @@ def main() -> None:
             "tfapa_distinct_territories": len({key(x["territory_raw"]) for x in theatres}),
             "tfapa_distinct_area_or_city_labels": len({key(x["area_or_city_raw"]) for x in theatres}),
             "existing_district_city_seeds": len(cities),
-            "additional_historical_location_seeds": len(historical_locations),
+            "additional_historical_location_seeds": 0,
             "current_platform_venue_observations": len(platform_observations),
             "platform_currentness": "showtime_observations_only" if platform_observations else "not_verified_by_this_build"
         },
