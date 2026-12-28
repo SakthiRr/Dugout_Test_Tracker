@@ -144,7 +144,13 @@ def main() -> None:
              "use": "Historical candidate directory only; not proof of current operation or platform listing."},
             {"name": "Existing 38 district cinema-market seeds",
              "path": args.targets,
-             "use": "Broad district coverage seeds; not a complete theatre-centre inventory."}
+             "use": "Broad district coverage seeds; not a complete theatre-centre inventory."},
+            {"name": "BookMyShow Tamil Nadu cinema directory",
+             "url": "https://in.bookmyshow.com/tamil-nadu/cinemas",
+             "use": "Independent platform directory reference; not fully ingested by this script."},
+            {"name": "District cinema listings",
+             "url": "https://www.district.in/movies/cinema-near-me",
+             "use": "Independent platform directory reference; current venue observations are added from successful showtime responses."}
         ],
         "coverage_warning": "TFAPA records are historical. Do not assume a listed cinema is active; do not assume absent cinemas do not exist. Current BMS and District inventories must be independently merged from authorised platform observations.",
         "summary": {
