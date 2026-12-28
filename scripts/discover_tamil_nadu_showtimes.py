@@ -119,7 +119,7 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
         ),
         "totals": {
             "city_platform_attempts": 0, "city_platform_succeeded": 0,
-            "city_platform_failed": 0, "dates_succeeded": 0,
+            "city_platform_empty": 0, "city_platform_failed": 0, "dates_succeeded": 0,
             "dates_failed": 0, "show_records": 0, "unique_platform_show_ids": 0,
         },
         "results": [],
@@ -171,8 +171,10 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
                     break
 
             if not selected_city or not discovery_payload:
+                error_text = str(discovery_error).casefold()
                 city_result["error_class"] = (
                     "unknown_city" if is_unknown_city(str(discovery_error))
+                    else "upstream_blocked" if "403" in error_text or "blocked" in error_text
                     else "provider_or_network_failure"
                 )
                 city_result["status"] = "failed"
@@ -184,12 +186,14 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
             if requested_dates == ["all"]:
                 dates = dates_from_payload(discovery_payload)
                 if not dates:
-                    city_result["status"] = "date_discovery_empty"
+                    city_result["status"] = "succeeded_empty"
                     city_result["error_class"] = "no_dates_returned"
-                    city_result["errors"].append({
-                        "error": "SeatFinder returned no show_dates for earliest query."
-                    })
-                    report["totals"]["city_platform_failed"] += 1
+                    city_result["note"] = (
+                        "The provider query succeeded but returned no dates. "
+                        "This is not proof that the city has no screenings."
+                    )
+                    report["totals"]["city_platform_succeeded"] += 1
+                    report["totals"]["city_platform_empty"] += 1
                     report["results"].append(city_result)
                     continue
             else:
@@ -246,8 +250,18 @@ def discover(args: argparse.Namespace) -> dict[str, Any]:
                     city_result["show_count"] += 1
 
             if city_result["dates_succeeded"]:
-                city_result["status"] = "succeeded"
                 report["totals"]["city_platform_succeeded"] += 1
+                if city_result["dates_failed"]:
+                    city_result["status"] = "partial"
+                elif city_result["show_count"]:
+                    city_result["status"] = "succeeded"
+                else:
+                    city_result["status"] = "succeeded_empty"
+                    report["totals"]["city_platform_empty"] += 1
+                    city_result["note"] = (
+                        "Provider queries succeeded but returned no show records. "
+                        "This is not proof of zero screenings."
+                    )
             else:
                 city_result["status"] = "failed"
                 city_result["error_class"] = "all_date_queries_failed"
