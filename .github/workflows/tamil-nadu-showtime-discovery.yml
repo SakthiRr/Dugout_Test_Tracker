@@ -48,6 +48,19 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate discovery script and Tamil Nadu seed list
+        run: |
+          python -m py_compile scripts/discover_tamil_nadu_showtimes.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("config/india_collection_targets.json").read_text(encoding="utf-8"))
+          targets = [t for t in config.get("targets", []) if t.get("enabled") and t.get("state") == "Tamil Nadu"]
+          if not targets:
+              raise SystemExit("No enabled Tamil Nadu city seeds found")
+          print(f"Validated {len(targets)} enabled Tamil Nadu city seeds")
+          PY
+
       - name: Install pinned read-only SeatFinder
         run: |
           python -m pip install --upgrade pip
