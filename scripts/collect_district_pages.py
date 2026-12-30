@@ -76,6 +76,8 @@ def extract_page(html, date):
                     if dt.tzinfo is None: dt=dt.replace(tzinfo=timezone.utc)
                     starts=(dt+timedelta(minutes=330)).isoformat()
                 except ValueError: pass
+            if starts and starts[:10] != date:
+                continue
             categories=[]
             for a in s.get("areas") or []:
                 total=a.get("sTotal", a.get("seatsTotal"))
