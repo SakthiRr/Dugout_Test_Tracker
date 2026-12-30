@@ -9,8 +9,8 @@ from urllib.parse import urljoin
 import requests
 
 BASE = "https://www.district.in"
-UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
-HEADERS = {"User-Agent": UA, "Accept": "text/html,application/xhtml+xml"}
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+HEADERS = {"User-Agent": UA, "Accept": "text/html"}
 S = requests.Session()
 S.headers.update(HEADERS)
 
@@ -28,25 +28,6 @@ def retry_after(value):
             dt = parsedate_to_datetime(value)
             return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
         except Exception: return None
-
-def get_movie():
-    r = S.get(BASE + "/movies/", timeout=30)
-    r.raise_for_status()
-    found = {}
-    for raw, movie_id in re.findall(r"/movies/([a-z0-9-]+?)-MV(\d{4,7})", r.text, re.I):
-        clean = re.sub(r"-in-[a-z0-9-]+$", "", raw, flags=re.I)
-        clean = re.sub(r"-movie-tickets$", "", clean, flags=re.I)
-        found[movie_id] = {"id": movie_id, "slug": clean, "name": clean.replace("-", " ")}
-    return list(found.values()), r.url
-
-def match_movie(title, catalog):
-    wanted = norm(title)
-    ranked = sorted(catalog, key=lambda x: difflib.SequenceMatcher(None, wanted, norm(x["name"])).ratio(), reverse=True)
-    if not ranked: raise RuntimeError("District movie catalogue returned no movie entries")
-    score = difflib.SequenceMatcher(None, wanted, norm(ranked[0]["name"])).ratio()
-    if score < 0.62:
-        raise RuntimeError(f"No confident District movie match for {title!r}; closest was {ranked[0]['name']!r} ({score:.2f})")
-    return ranked[0], score
 
 def extract_page(html, date):
     m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
@@ -108,23 +89,28 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--movie", required=True)
     p.add_argument("--dates", required=True, help="Comma-separated YYYY-MM-DD dates")
-    p.add_argument("--cities", required=True, help="Comma-separated District city slugs, e.g. chennai,coimbatore")
+    p.add_argument("--city-urls", required=True, help="One city=exact District movie-page URL per line; no catalogue lookup")
     p.add_argument("--output", default="output/district_page_collector")
     p.add_argument("--delay", type=float, default=2.0)
     a=p.parse_args()
     dates=[x.strip() for x in a.dates.split(",") if x.strip()]
-    cities=[x.strip().casefold() for x in a.cities.split(",") if x.strip()]
-    if not dates or not cities: raise ValueError("At least one date and city are required")
+    city_urls={}
+    for line in a.city_urls.splitlines():
+        line=line.strip()
+        if not line or line.startswith("#"): continue
+        if "=" not in line: raise ValueError(f"Invalid city URL line: {line}")
+        city,url=line.split("=",1); city=city.strip().casefold(); url=url.strip()
+        if not city or not url.startswith("https://www.district.in/movies/"):
+            raise ValueError(f"Invalid District city/page URL: {line}")
+        city_urls[city]=url
+    if not dates or not city_urls: raise ValueError("At least one date and one exact city URL are required")
     for d in dates:
         datetime.strptime(d,"%Y-%m-%d")
     out=Path(a.output); (out/"raw").mkdir(parents=True,exist_ok=True)
-    report={"schema_version":1,"workflow":"district-page-collector-independent","generated_at":datetime.now(timezone.utc).isoformat(),"movie_input":a.movie,"dates":dates,"cities":cities,"source":"District public movie pages","seatfinder_used":False,"totals":{"requests":0,"success":0,"empty":0,"failed":0,"rate_limited":0,"shows":0},"results":[],"shows":[]}
-    catalog, catalog_url=get_movie()
-    movie, score=match_movie(a.movie,catalog)
-    report["movie_match"]={"title":movie["name"],"district_movie_id":movie["id"],"slug":movie["slug"],"match_score":round(score,3),"catalog_url":catalog_url}
+    report={"schema_version":1,"workflow":"district-page-collector-independent","generated_at":datetime.now(timezone.utc).isoformat(),"movie_input":a.movie,"dates":dates,"city_urls":city_urls,"source":"District public movie pages","seatfinder_used":False,"totals":{"requests":0,"success":0,"empty":0,"failed":0,"rate_limited":0,"shows":0},"results":[],"shows":[]}
+    report["movie_match"]={"title_input":a.movie,"resolution":"user_supplied_exact_city_page_urls"}
     seen=set()
-    for city in cities:
-        url=f"{BASE}/movies/{movie['slug']}-movie-tickets-in-{city}-MV{movie['id']}"
+    for city,url in city_urls.items():
         for date in dates:
             item={"city":city,"date":date,"url":url,"status":"failed"}
             report["totals"]["requests"]+=1
@@ -149,7 +135,7 @@ def main():
                         key=sh["show_id"]
                         if not key or key in seen: continue
                         seen.add(key)
-                        report["shows"].append({"state":None,"city":city,"platform":"district","movie":movie["name"],**sh,"source_url":r.url})
+                        report["shows"].append({"state":None,"city":city,"platform":"district","movie":a.movie,**sh,"source_url":r.url})
                     item.update({"status":"success" if shows else "success_empty","show_count":len(shows),"venue_count":len(parsed["venues"]),"raw_file":str(raw_path)})
                     report["totals"]["success"]+=1
                     if not shows: report["totals"]["empty"]+=1
