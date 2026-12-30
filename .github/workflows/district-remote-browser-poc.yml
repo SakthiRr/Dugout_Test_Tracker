@@ -1,0 +1,72 @@
+name: District Remote Browser Proof of Concept
+
+on:
+  workflow_dispatch:
+    inputs:
+      movie:
+        description: Movie title
+        required: true
+        default: "Avengers: Doomsday"
+        type: string
+      city:
+        description: City for this single-page test
+        required: true
+        default: "Chennai"
+        type: string
+      date:
+        description: Show date (YYYY-MM-DD)
+        required: true
+        default: "2026-12-31"
+        type: string
+      url:
+        description: Exact District movie-page URL for this city
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: district-remote-browser-poc
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout tracker
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser client
+        run: python -m pip install requests playwright
+      - name: Validate collector
+        run: |
+          python -m py_compile scripts/collect_district_pages.py scripts/collect_district_remote_browser.py
+          python scripts/collect_district_remote_browser.py --help
+      - name: Collect through remote Chromium
+        env:
+          BROWSERLESS_TOKEN: ${{ secrets.BROWSERLESS_TOKEN }}
+          MOVIE: ${{ inputs.movie }}
+          CITY: ${{ inputs.city }}
+          DATE: ${{ inputs.date }}
+          URL: ${{ inputs.url }}
+        run: |
+          if [ -z "$BROWSERLESS_TOKEN" ]; then
+            echo "::error::Add BROWSERLESS_TOKEN in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          python scripts/collect_district_remote_browser.py \
+            --movie "$MOVIE" --city "$CITY" --date "$DATE" --url "$URL" \
+            --output output/district_remote_browser
+      - name: Upload proof-of-concept result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: district-remote-browser-poc
+          path: output/district_remote_browser
+          if-no-files-found: warn
+          retention-days: 30
