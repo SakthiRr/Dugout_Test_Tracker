@@ -13,10 +13,9 @@ on:
         required: true
         default: "2026-12-31"
         type: string
-      cities:
-        description: Comma-separated District city slugs
+      city_urls:
+        description: "Exact District movie-page URLs, one per line: chennai=https://www.district.in/movies/...-MV123456"
         required: true
-        default: "chennai,coimbatore"
         type: string
       delay_seconds:
         description: Delay between city/date page requests
@@ -52,13 +51,13 @@ jobs:
         env:
           MOVIE: ${{ inputs.movie }}
           DATES: ${{ inputs.dates }}
-          CITIES: ${{ inputs.cities }}
+          CITY_URLS: ${{ inputs.city_urls }}
           DELAY: ${{ inputs.delay_seconds }}
         run: |
           python scripts/collect_district_pages.py \
             --movie "$MOVIE" \
             --dates "$DATES" \
-            --cities "$CITIES" \
+            --city-urls "$CITY_URLS" \
             --delay "$DELAY" \
             --output output/district_page_collector
       - name: Upload independent collector results
