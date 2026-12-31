@@ -45,7 +45,7 @@ jobs:
         run: python -m pip install requests playwright
       - name: Validate collector
         run: |
-          python -m py_compile scripts/collect_district_pages.py scripts/collect_district_remote_browser.py
+          python -m py_compile scripts/parse_district_remote_payload.py scripts/collect_district_remote_browser.py
           python scripts/collect_district_remote_browser.py --help
       - name: Collect through remote Chromium
         env:
