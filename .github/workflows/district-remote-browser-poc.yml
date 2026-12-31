@@ -63,7 +63,17 @@ jobs:
           python scripts/collect_district_remote_browser.py \
             --movie "$MOVIE" --city "$CITY" --date "$DATE" --url "$URL" \
             --output output/district_remote_browser
-      - name: Validate collected District data\n        if: always()\n        run: |\n          if [ -f output/district_remote_browser/district_parsed.json ]; then\n            python scripts/validate_district_remote_data.py \\\n              --input output/district_remote_browser/district_parsed.json \\\n              --output output/district_remote_browser/district_quality_report.json\n          else\n            echo "No parsed District data available; quality report skipped."\n          fi\n      - name: Upload proof-of-concept result
+      - name: Validate collected District data
+        if: always()
+        run: |
+          if [ -f output/district_remote_browser/district_parsed.json ]; then
+            python scripts/validate_district_remote_data.py \
+              --input output/district_remote_browser/district_parsed.json \
+              --output output/district_remote_browser/district_quality_report.json
+          else
+            echo "No parsed District data available; quality report skipped."
+          fi
+      - name: Upload proof-of-concept result
         if: always()
         uses: actions/upload-artifact@v4
         with:
