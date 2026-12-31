@@ -204,7 +204,7 @@ def main() -> int:
     report = validate(source)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "quality_status": report["quality_status"],
         "show_count": report["source_show_count"],
