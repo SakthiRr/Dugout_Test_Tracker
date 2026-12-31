@@ -46,7 +46,7 @@ jobs:
         run: python -m pip install requests playwright
       - name: Validate collector
         run: |
-          python -m py_compile scripts/parse_district_remote_payload.py scripts/collect_district_remote_browser.py
+          python -m py_compile scripts/parse_district_remote_payload.py scripts/collect_district_remote_browser.py scripts/validate_district_remote_data.py
           python scripts/collect_district_remote_browser.py --help
       - name: Collect through remote Chromium
         env:
@@ -63,7 +63,7 @@ jobs:
           python scripts/collect_district_remote_browser.py \
             --movie "$MOVIE" --city "$CITY" --date "$DATE" --url "$URL" \
             --output output/district_remote_browser
-      - name: Upload proof-of-concept result
+      - name: Validate collected District data\n        if: always()\n        run: |\n          if [ -f output/district_remote_browser/district_parsed.json ]; then\n            python scripts/validate_district_remote_data.py \\\n              --input output/district_remote_browser/district_parsed.json \\\n              --output output/district_remote_browser/district_quality_report.json\n          else\n            echo "No parsed District data available; quality report skipped."\n          fi\n      - name: Upload proof-of-concept result
         if: always()
         uses: actions/upload-artifact@v4
         with:
