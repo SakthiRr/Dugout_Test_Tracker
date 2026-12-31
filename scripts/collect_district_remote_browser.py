@@ -13,9 +13,27 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+import re
 
 from playwright.sync_api import sync_playwright
 from collect_district_pages import extract_page
+
+
+def with_city(url: str, city: str) -> str:
+    """Ensure a District movie URL is scoped to the requested city."""
+    parts = urlsplit(url)
+    path = parts.path.rstrip("/")
+    # District city movie pages use ...-in-<city-slug>-MV<content-id>.
+    if re.search(r"-in-[a-z0-9-]+-MV\\d+$", path, re.IGNORECASE):
+        return urlunsplit((parts.scheme, parts.netloc, path, parts.query, parts.fragment))
+    match = re.search(r"(-MV\\d+)$", path, re.IGNORECASE)
+    if not match:
+        raise ValueError("District URL has no trailing movie content ID (-MV...). Supply the exact city-scoped movie URL.")
+    city_slug = re.sub(r"[^a-z0-9]+", "-", city.casefold()).strip("-")
+    if not city_slug:
+        raise ValueError("City name cannot be converted to a District URL slug")
+    path = path[:match.start()] + "-in-" + city_slug + match.group(1)
+    return urlunsplit((parts.scheme, parts.netloc, path, parts.query, parts.fragment))
 
 
 def with_date(url: str, date: str) -> str:
@@ -40,7 +58,8 @@ def main() -> int:
     if not token:
         raise RuntimeError("Missing BROWSERLESS_TOKEN GitHub Actions secret")
 
-    target = with_date(a.url, a.date)
+    city_scoped_url = with_city(a.url, a.city)
+    target = with_date(city_scoped_url, a.date)
     out = Path(a.output)
     out.mkdir(parents=True, exist_ok=True)
     result = {
@@ -109,20 +128,34 @@ def main() -> int:
             result["payload_diagnostics"] = {
                 "root_keys": list(root.keys()) if isinstance(root, dict) else [],
                 "page_props_keys": list(page_props.keys()),
-                "has_mdp_v2_page": "mdp_v2_page" in page_props,
+                "page_props_type": page_props.get("type"),
                 "page_props_data_type": type(page_props.get("data")).__name__,
+                "city_name_in_payload": (page_props.get("data") or {}).get("cityName") if isinstance(page_props.get("data"), dict) else None,
+                "city_label_in_payload": (page_props.get("data") or {}).get("cityLabel") if isinstance(page_props.get("data"), dict) else None,
+                "movie_cinema_count": len((((page_props.get("data") or {}).get("serverState") or {}).get("movieData") or {}).get(str((page_props.get("data") or {}).get("contentId") or ""), {}).get("cinemas") or []) if isinstance(page_props.get("data"), dict) else None,
             }
 
             parsed = extract_page(html, a.date)
-            result.update({
-                "status": "success" if parsed["shows"] else "success_empty",
+            city_returned = parsed.get("city") or ""
+            if not city_returned and not parsed.get("venues"):
+                result.update({
+                    "status": "city_context_missing",
+                    "error": "District returned a generic page without city context or cinemas; this is not a verified no-shows result.",
+                    "movie_title_returned": parsed.get("movie_title"),
+                    "city_returned": city_returned,
+                    "venues": [],
+                    "shows": [],
+                })
+            else:
+                result.update({
+                    "status": "success" if parsed["shows"] else "success_empty",
                 "show_count": len(parsed["shows"]),
                 "venue_count": len(parsed["venues"]),
                 "movie_title_returned": parsed.get("movie_title"),
                 "city_returned": parsed.get("city"),
                 "venues": parsed["venues"],
-                "shows": parsed["shows"],
-            })
+                    "shows": parsed["shows"],
+                })
             (out / "district_parsed.json").write_text(
                 json.dumps(parsed, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
