@@ -46,7 +46,7 @@ jobs:
         run: python -m pip install requests playwright
       - name: Validate collector
         run: |
-          python -m py_compile scripts/parse_district_remote_payload.py scripts/collect_district_remote_browser.py scripts/validate_district_remote_data.py
+          python -m py_compile scripts/parse_district_remote_payload.py scripts/collect_district_remote_browser.py scripts/validate_district_remote_data.py scripts/enrich_district_remote_data.py
           python scripts/collect_district_remote_browser.py --help
       - name: Collect through remote Chromium
         env:
@@ -72,6 +72,16 @@ jobs:
               --output output/district_remote_browser/district_quality_report.json
           else
             echo "No parsed District data available; quality report skipped."
+          fi
+      - name: Build quality-gated normalized dataset
+        if: always()
+        run: |
+          if [ -f output/district_remote_browser/district_parsed.json ]; then
+            python scripts/enrich_district_remote_data.py \
+              --input output/district_remote_browser/district_parsed.json \
+              --output output/district_remote_browser/district_validated.json
+          else
+            echo "No parsed District data available; enrichment skipped."
           fi
       - name: Upload proof-of-concept result
         if: always()
