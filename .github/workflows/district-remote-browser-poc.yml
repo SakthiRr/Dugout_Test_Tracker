@@ -6,7 +6,7 @@ on:
       movie:
         description: Movie title
         required: true
-        default: "Avengers: Doomsday"
+        default: "Irandu Vaanam"
         type: string
       city:
         description: City for this single-page test
@@ -21,6 +21,7 @@ on:
       url:
         description: Exact District movie-page URL for this city
         required: true
+        default: "https://www.district.in/movies/irandu-vaanam-movie-tickets-in-chennai22-MV212263"
         type: string
 
 permissions:
