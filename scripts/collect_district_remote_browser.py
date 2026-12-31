@@ -24,9 +24,9 @@ def with_city(url: str, city: str) -> str:
     parts = urlsplit(url)
     path = parts.path.rstrip("/")
     # District city movie pages use ...-in-<city-slug>-MV<content-id>.
-    if re.search(r"-in-[a-z0-9-]+-MV\\d+$", path, re.IGNORECASE):
+    if re.search(r"-in-[a-z0-9-]+-MV\d+$", path, re.IGNORECASE):
         return urlunsplit((parts.scheme, parts.netloc, path, parts.query, parts.fragment))
-    match = re.search(r"(-MV\\d+)$", path, re.IGNORECASE)
+    match = re.search(r"(-MV\d+)$", path, re.IGNORECASE)
     if not match:
         raise ValueError("District URL has no trailing movie content ID (-MV...). Supply the exact city-scoped movie URL.")
     city_slug = re.sub(r"[^a-z0-9]+", "-", city.casefold()).strip("-")
@@ -149,11 +149,11 @@ def main() -> int:
             else:
                 result.update({
                     "status": "success" if parsed["shows"] else "success_empty",
-                "show_count": len(parsed["shows"]),
-                "venue_count": len(parsed["venues"]),
-                "movie_title_returned": parsed.get("movie_title"),
-                "city_returned": parsed.get("city"),
-                "venues": parsed["venues"],
+                    "show_count": len(parsed["shows"]),
+                    "venue_count": len(parsed["venues"]),
+                    "movie_title_returned": parsed.get("movie_title"),
+                    "city_returned": parsed.get("city"),
+                    "venues": parsed["venues"],
                     "shows": parsed["shows"],
                 })
             (out / "district_parsed.json").write_text(
