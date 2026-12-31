@@ -16,7 +16,7 @@ from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 import re
 
 from playwright.sync_api import sync_playwright
-from collect_district_pages import extract_page
+from parse_district_remote_payload import parse_payload
 
 
 def with_city(url: str, city: str) -> str:
@@ -132,10 +132,12 @@ def main() -> int:
                 "page_props_data_type": type(page_props.get("data")).__name__,
                 "city_name_in_payload": (page_props.get("data") or {}).get("cityName") if isinstance(page_props.get("data"), dict) else None,
                 "city_label_in_payload": (page_props.get("data") or {}).get("cityLabel") if isinstance(page_props.get("data"), dict) else None,
-                "movie_cinema_count": len((((page_props.get("data") or {}).get("serverState") or {}).get("movieData") or {}).get(str((page_props.get("data") or {}).get("contentId") or ""), {}).get("cinemas") or []) if isinstance(page_props.get("data"), dict) else None,
+                "movie_title_in_payload": (((page_props.get("data") or {}).get("serverState") or {}).get("movieContents") or {}).get(str((page_props.get("data") or {}).get("contentId") or ""), {}).get("name") if isinstance(page_props.get("data"), dict) else None,
+                "movie_session_date_keys": list(((page_props.get("data") or {}).get("serverState") or {}).get("movieSessions") or {}) if isinstance(page_props.get("data"), dict) else [],
+
             }
 
-            parsed = extract_page(html, a.date)
+            parsed = parse_payload(root, a.date)
             city_returned = parsed.get("city") or ""
             if not city_returned and not parsed.get("venues"):
                 result.update({
